@@ -20,7 +20,7 @@ class HomeScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     final discreet = ref.watch(discreetModeProvider);
     final greeting = switch (_greetingKey()) {
       'morning' => l10n.greetingMorning,

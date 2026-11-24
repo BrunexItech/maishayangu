@@ -42,7 +42,7 @@ class LanguageScreen extends ConsumerWidget {
               const SizedBox(height: AppSpacing.xl),
               ElevatedButton(
                 onPressed: () => context.go('/onboarding/welcome'),
-                child: Text(AppLocalizations.of(context)!.onboardingContinue),
+                child: Text(AppLocalizations.of(context).onboardingContinue),
               ),
             ],
           ),

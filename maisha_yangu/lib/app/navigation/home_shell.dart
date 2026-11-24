@@ -38,7 +38,7 @@ class _HomeShellState extends State<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       body: IndexedStack(index: _tabIndex, children: _tabScreens),
       bottomNavigationBar: NavigationBar(
