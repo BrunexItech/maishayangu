@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../design_system/tokens.dart';
-import 'empty_state.dart';
 
 /// §3 quick-log hub. Each module's quick-add action is added here only once
 /// that module's logging screen actually exists — per §16.1 rule 2, this
@@ -10,15 +10,37 @@ class QuickLogSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const SafeArea(
+    return SafeArea(
       child: Padding(
-        padding: EdgeInsets.all(AppSpacing.md),
-        child: SizedBox(
-          height: 240,
-          child: EmptyState(
-            icon: Icons.bolt_outlined,
-            message: 'Quick logging will appear here as each module comes online.',
-          ),
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.arrow_upward, color: AppColors.statusNegative),
+              title: const Text('Add expense'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/finance/transactions/add?direction=expense');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.arrow_downward, color: AppColors.statusPositive),
+              title: const Text('Add income'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/finance/transactions/add?direction=income');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.sms_outlined),
+              title: const Text('Paste an M-Pesa message'),
+              onTap: () {
+                Navigator.of(context).pop();
+                context.push('/finance/mpesa-paste');
+              },
+            ),
+          ],
         ),
       ),
     );
