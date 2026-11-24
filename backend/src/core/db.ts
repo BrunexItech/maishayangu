@@ -1,5 +1,15 @@
-import { Pool, type PoolClient } from "pg";
+import pg, { Pool, type PoolClient } from "pg";
 import { config } from "./config.js";
+
+// pg's default DATE parser builds a JS Date from the raw "YYYY-MM-DD" string
+// using the Node PROCESS's local timezone, then callers serialize it to
+// UTC/ISO — on any host not already running in UTC (e.g. Africa/Nairobi,
+// UTC+3), that round-trip silently shifts the date by a day. That's exactly
+// the bug §9.4 (sleep sessions crossing midnight) exists to prevent, so DATE
+// columns are read back as the plain "YYYY-MM-DD" string instead, never as a
+// Date object. OID 1082 = date. See modules/health/domain.test.ts for the
+// case this protects.
+pg.types.setTypeParser(1082, (value: string) => value);
 
 export const pool = new Pool({ connectionString: config.databaseUrl });
 
