@@ -55,6 +55,7 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
       );
 
       let userId = userRows[0]?.id;
+      let isNewUser = false;
       if (!userId) {
         if (!body.dateOfBirth) {
           throw new ValidationError("dateOfBirth is required to create a new account (18+ age gate)");
@@ -65,16 +66,25 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
             [body.phone, body.dateOfBirth],
           );
           userId = inserted.rows[0]!.id;
-          await client.query(
-            "insert into user_preferences (user_id) values ($1)",
-            [userId],
-          );
+          isNewUser = true;
         } catch (error) {
           if ((error as { message?: string }).message?.includes("users_age_gate")) {
             throw new ValidationError("You must be 18 or older to use Maisha Yangu");
           }
           throw error;
         }
+      }
+
+      // user_preferences/devices/refresh_tokens are all RLS-protected (§13.2),
+      // and this connection has been operating outside any user context up to
+      // now (there was no user to scope to until the lookup/insert above).
+      // Every insert against them from here on needs the session variable set
+      // first, or FORCE ROW LEVEL SECURITY rejects the write — see
+      // migrations/0000_app_role.sql.
+      await client.query("select set_config('app.current_user_id', $1, false)", [userId]);
+
+      if (isNewUser) {
+        await client.query("insert into user_preferences (user_id) values ($1)", [userId]);
       }
 
       const deviceInsert = await client.query<{ id: string }>(
