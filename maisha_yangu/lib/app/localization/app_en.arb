@@ -1,0 +1,65 @@
+{
+  "@@locale": "en",
+
+  "appName": "Maisha Yangu",
+  "appTagline": "Your life. Your choices. Your progress.",
+
+  "moduleFinance": "My Money",
+  "moduleHealth": "My Health",
+  "moduleCycle": "Cycle",
+  "moduleFitness": "Exercise",
+  "moduleNutrition": "Nutrition",
+  "moduleHydration": "Water",
+  "moduleSleep": "Sleep",
+  "moduleMoodJournal": "Feelings",
+  "moduleHabits": "Habits",
+  "moduleGoals": "Goals",
+  "modulePlanner": "Schedule",
+  "moduleAssistant": "Maisha AI",
+
+  "greetingMorning": "Good morning",
+  "greetingAfternoon": "Good afternoon",
+  "greetingEvening": "Good evening",
+
+  "navHome": "Home",
+  "navInsights": "Insights",
+  "navLog": "Log",
+  "navAssistant": "Maisha AI",
+  "navProfile": "Profile",
+
+  "onboardingWelcomeTitle": "Welcome to Maisha Yangu",
+  "onboardingWelcomeBody": "One private place for your money, health and daily life.",
+  "onboardingChooseLanguage": "Choose your language",
+  "onboardingModulePickerTitle": "What would you like to track?",
+  "onboardingModulePickerBody": "You can turn any of these on or off at any time. Nothing is required.",
+  "onboardingSkipForNow": "Skip for now",
+  "onboardingContinue": "Continue",
+
+  "authEnterPhone": "Enter your phone number",
+  "authSendCode": "Send code",
+  "authEnterCode": "Enter the code we sent you",
+  "authVerify": "Verify",
+  "authAntiFraudNotice": "Maisha Yangu will never ask you for your M-Pesa PIN, a one-time password, or your bank password.",
+
+  "dateOfBirthPrompt": "When were you born?",
+  "ageGateMessage": "You must be 18 or older to use Maisha Yangu.",
+
+  "discreetModeLabel": "Discreet mode",
+  "discreetModeDescription": "Hide cycle, mental wellness and health cards, and replace amounts with ••••.",
+
+  "safeToSpendLabel": "Safe to spend",
+  "safeToSpendEstimateNotice": "Estimate, based on the accounts and bills you've connected.",
+  "safeToSpendShortfall": "You're {amount} short for planned commitments.",
+  "@safeToSpendShortfall": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+
+  "notEnoughDataYet": "Not enough data yet",
+
+  "emptyStateGeneric": "Nothing logged here yet.",
+  "offlineBanner": "You're offline. Your entries are saved and will sync later.",
+
+  "crisisHelpButton": "I need help now",
+  "notFinancialAdvice": "Estimate — not financial advice",
+  "notMedicalDiagnosis": "This is not a diagnosis. Consider speaking to a health worker."
+}

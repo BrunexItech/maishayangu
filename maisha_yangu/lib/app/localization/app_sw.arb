@@ -1,0 +1,65 @@
+{
+  "@@locale": "sw",
+
+  "appName": "Maisha Yangu",
+  "appTagline": "Maisha yako. Chaguo lako. Hatua zako.",
+
+  "moduleFinance": "Pesa Yangu",
+  "moduleHealth": "Afya Binafsi",
+  "moduleCycle": "Mzunguko",
+  "moduleFitness": "Mazoezi",
+  "moduleNutrition": "Lishe",
+  "moduleHydration": "Maji",
+  "moduleSleep": "Usingizi",
+  "moduleMoodJournal": "Hisia",
+  "moduleHabits": "Mazoea",
+  "moduleGoals": "Malengo",
+  "modulePlanner": "Ratiba",
+  "moduleAssistant": "Maisha AI",
+
+  "greetingMorning": "Habari za asubuhi",
+  "greetingAfternoon": "Habari za mchana",
+  "greetingEvening": "Habari za jioni",
+
+  "navHome": "Nyumbani",
+  "navInsights": "Maarifa",
+  "navLog": "Weka",
+  "navAssistant": "Maisha AI",
+  "navProfile": "Wasifu",
+
+  "onboardingWelcomeTitle": "Karibu Maisha Yangu",
+  "onboardingWelcomeBody": "Mahali pako pa faragha kwa pesa, afya na maisha ya kila siku.",
+  "onboardingChooseLanguage": "Chagua lugha yako",
+  "onboardingModulePickerTitle": "Ungependa kufuatilia nini?",
+  "onboardingModulePickerBody": "Unaweza kuwasha au kuzima yoyote ya hizi wakati wowote. Hakuna inayolazimika.",
+  "onboardingSkipForNow": "Ruka kwa sasa",
+  "onboardingContinue": "Endelea",
+
+  "authEnterPhone": "Weka nambari yako ya simu",
+  "authSendCode": "Tuma msimbo",
+  "authEnterCode": "Weka msimbo tuliokutumia",
+  "authVerify": "Thibitisha",
+  "authAntiFraudNotice": "Maisha Yangu haitakuuliza kamwe PIN yako ya M-Pesa, msimbo wa mara moja, au nenosiri lako la benki.",
+
+  "dateOfBirthPrompt": "Ulizaliwa lini?",
+  "ageGateMessage": "Unahitaji kuwa na miaka 18 au zaidi kutumia Maisha Yangu.",
+
+  "discreetModeLabel": "Hali ya faragha",
+  "discreetModeDescription": "Ficha kadi za mzunguko, hisia na afya, na badilisha kiasi na ••••.",
+
+  "safeToSpendLabel": "Salama kutumia",
+  "safeToSpendEstimateNotice": "Makadirio, kulingana na akaunti na bili ulizounganisha.",
+  "safeToSpendShortfall": "Unapungukiwa na {amount} kwa ahadi zilizopangwa.",
+  "@safeToSpendShortfall": {
+    "placeholders": { "amount": { "type": "String" } }
+  },
+
+  "notEnoughDataYet": "Bado hakuna data ya kutosha",
+
+  "emptyStateGeneric": "Hakuna kilichowekwa hapa bado.",
+  "offlineBanner": "Hauna mtandao. Maingizo yako yamehifadhiwa na yatasawazishwa baadaye.",
+
+  "crisisHelpButton": "Nahitaji msaada sasa",
+  "notFinancialAdvice": "Makadirio — si ushauri wa kifedha",
+  "notMedicalDiagnosis": "Hii si utambuzi wa ugonjwa. Zingatia kuongea na mhudumu wa afya."
+}
