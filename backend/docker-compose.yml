@@ -1,0 +1,27 @@
+# Explicit project name: this user keeps several repos with a "backend"
+# subdirectory, and Docker Compose's default project name is just the
+# current directory's basename — without this, `docker compose up` here
+# collides with and silently replaces another project's "backend-db-1"
+# container. (Hit this exactly once, 2026-11-24; recovered with no data
+# loss — see git history / conversation for details. Never omit this.)
+name: maisha_yangu
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: maisha
+      POSTGRES_PASSWORD: devpassword
+      POSTGRES_DB: maisha_yangu
+    ports:
+      - "5443:5432"
+    volumes:
+      - maisha_yangu_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maisha -d maisha_yangu"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  maisha_yangu_db_data:

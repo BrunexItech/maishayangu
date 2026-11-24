@@ -185,20 +185,35 @@ insert into transaction_categories (name, kind, is_system_default) values
   ('Chama payout', 'income', true);
 
 -- Row Level Security --------------------------------------------------------
+-- FORCE is required alongside ENABLE because the connecting role owns these
+-- tables — see the comment in migrations/0001_shared.sql. Never drop it.
 
 alter table finance_accounts enable row level security;
+alter table finance_accounts force row level security;
 alter table transaction_categories enable row level security;
+alter table transaction_categories force row level security;
 alter table recurring_rules enable row level security;
+alter table recurring_rules force row level security;
 alter table transactions enable row level security;
+alter table transactions force row level security;
 alter table budgets enable row level security;
+alter table budgets force row level security;
 alter table budget_periods enable row level security;
+alter table budget_periods force row level security;
 alter table savings_goals enable row level security;
+alter table savings_goals force row level security;
 alter table savings_contributions enable row level security;
+alter table savings_contributions force row level security;
 alter table debts enable row level security;
+alter table debts force row level security;
 alter table debt_payments enable row level security;
+alter table debt_payments force row level security;
 alter table bills enable row level security;
+alter table bills force row level security;
 alter table financial_reminders enable row level security;
+alter table financial_reminders force row level security;
 alter table import_batches enable row level security;
+alter table import_batches force row level security;
 
 create policy finance_accounts_isolation on finance_accounts
   using (user_id = current_setting('app.current_user_id', true)::uuid);

@@ -19,6 +19,7 @@ silently assumed.
 | 10 | Medical lead structure | **Advisory board** placeholder until the founder engages a clinician/partner clinic. No health, cycle or mental-wellness content/thresholds ships to real users until sign-off is recorded in `docs/clinical_signoff/`. | Adopted (default) — **blocking item, see below** |
 | 11 | Brand name and trademark | Not resolvable by the agent (requires a KIPI/trademark and app-store name search). Flagged for the founder to run before public store listing. | **Unresolved — founder action required** |
 | 12 | Medical-device status | **Stay a wellness tool**, not software-as-a-medical-device. All health/cycle copy is written to the non-diagnostic rules in spec §7–§8 to keep this true; confirm with the Pharmacy and Poisons Board before any claim changes. | Adopted (default) |
+| 13 | Package name (§15.5) | Decided once, never changed | **`com.maishayangu.app`** — set in `maisha_yangu/android/app/build.gradle` (namespace + applicationId) and the iOS bundle identifier. Adopted 2026-11-24 |
 
 ## What "adopted (default)" unblocks vs. what it doesn't
 

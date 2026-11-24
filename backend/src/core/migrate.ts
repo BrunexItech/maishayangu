@@ -1,13 +1,19 @@
 import { readdir, readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { pool } from "./db.js";
+import { Pool } from "pg";
+import { config } from "./config.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const migrationsDir = join(__dirname, "../../migrations");
 
+// Migrations run as the schema-owning role (MIGRATION_DATABASE_URL), never as
+// the least-privilege maisha_app role the server uses — see
+// migrations/0000_app_role.sql for why that separation matters for RLS.
+const migrationPool = new Pool({ connectionString: config.migrationDatabaseUrl });
+
 async function run(): Promise<void> {
-  const client = await pool.connect();
+  const client = await migrationPool.connect();
   try {
     await client.query(
       `create table if not exists schema_migrations (
@@ -37,9 +43,15 @@ async function run(): Promise<void> {
       }
     }
     console.log("Migrations up to date.");
+
+    // Idempotently (re)sets the app role's password from the environment.
+    // Never logged, never committed — see migrations/0000_app_role.sql.
+    const escapedPassword = config.appDbPassword.replace(/'/g, "''");
+    await client.query(`alter role maisha_app with password '${escapedPassword}'`);
+    console.log("App role password synced from APP_DB_PASSWORD.");
   } finally {
     client.release();
-    await pool.end();
+    await migrationPool.end();
   }
 }
 

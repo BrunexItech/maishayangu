@@ -145,17 +145,34 @@ create table otp_codes (
 create index otp_codes_phone_idx on otp_codes(phone);
 
 -- Row Level Security -------------------------------------------------------------
+--
+-- Postgres exempts a table's OWNER from RLS by default, even with RLS
+-- enabled, unless FORCE ROW LEVEL SECURITY is also set. The application
+-- connects as the role that ran these migrations (and therefore owns these
+-- tables), so without FORCE here, RLS would silently do nothing for that
+-- role — exactly the threat-model T2 scenario. Caught by
+-- src/modules/finance/rls.integration.test.ts; never drop the FORCE clause.
 
 alter table user_preferences enable row level security;
+alter table user_preferences force row level security;
 alter table module_preferences enable row level security;
+alter table module_preferences force row level security;
 alter table consent_records enable row level security;
+alter table consent_records force row level security;
 alter table notification_preferences enable row level security;
+alter table notification_preferences force row level security;
 alter table connected_integrations enable row level security;
+alter table connected_integrations force row level security;
 alter table attachments enable row level security;
+alter table attachments force row level security;
 alter table subscriptions enable row level security;
+alter table subscriptions force row level security;
 alter table payments enable row level security;
+alter table payments force row level security;
 alter table devices enable row level security;
+alter table devices force row level security;
 alter table refresh_tokens enable row level security;
+alter table refresh_tokens force row level security;
 
 create policy user_preferences_isolation on user_preferences
   using (user_id = current_setting('app.current_user_id', true)::uuid);

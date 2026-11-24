@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  secret-scan:
+    name: Secret scanning (§13.5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  backend:
+    name: Backend (typecheck, lint, test, audit)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - name: Type check (strict)
+        run: npx tsc -p tsconfig.json --noEmit
+      - name: Unit tests (domain calculations — §5.10, §15.3)
+        run: npx vitest run
+      - name: Dependency vulnerability scan (§13.5)
+        run: npm audit --audit-level=high
+
+  flutter:
+    name: Flutter client (analyze, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: maisha_yangu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter pub get
+      - name: Static analysis — strict mode, build fails on high-severity findings (§13.5)
+        run: flutter analyze
+      - name: Unit + widget tests (90%+ domain-logic coverage target — §16.1 rule 5)
+        run: flutter test --coverage
+
+  osv-scan:
+    name: OSV dependency scan (§13.5)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google/osv-scanner-action@v1
+        with:
+          scan-args: |-
+            --recursive
+            ./
