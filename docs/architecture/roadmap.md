@@ -1,0 +1,21 @@
+# Roadmap and current status
+
+Phases per spec §15.1. This file is the running status tracker — update it at the end of every
+module (§16.2 End-of-module report).
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 0 — Foundation | Design system, architecture, ERD, threat model, DPIA draft, project scaffold, auth, CI/CD | **In progress** — docs delivered 2026-11-24; scaffold + foundations next |
+| 1 — MVP | Onboarding, dashboard, finance core, M-Pesa manual/paste capture, tasks/habits/goals, basic health measurements, sleep/hydration/fitness logging, simple mood check-in, settings/consent/discreet mode, offline, en+sw, read-only Maisha AI | Not started |
+| 2 — Expanded wellbeing | Cycle tracking, medication/appointments, nutrition, debt planner, finance reports, journaling + crisis protocol, Maisha Plus via Daraja | Not started |
+| 3 — Integration & intelligence | Health Connect/HealthKit, Bluetooth devices, statement import, AI cross-module summaries/draft actions, cross-module insights, Life Pulse, partner marketplace | Not started |
+| 4 — Scale | More markets, family/caregiver mode, employer/SACCO plans, USSD/SMS lite, health savings wallet, fuller web | Not started |
+
+## Gates not satisfied by code alone (tracked, not forgotten — see `docs/product/open_decisions.md`)
+
+- ODPC registration / Digital Health Agency notification
+- Clinician sign-off on all health/cycle/mental-wellness content
+- Crisis numbers verified within 30 days of each release
+- External penetration test before public release
+- Legal confirmation of server/backup location and AI provider contract terms
+- Trademark/brand search

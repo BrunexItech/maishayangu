@@ -1,0 +1,40 @@
+# Secrets — never committed (see docs/security)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+**/secrets/
+
+# Flutter / Dart
+maisha_yangu/.dart_tool/
+maisha_yangu/.packages
+maisha_yangu/build/
+maisha_yangu/.flutter-plugins
+maisha_yangu/.flutter-plugins-dependencies
+maisha_yangu/.pub-cache/
+maisha_yangu/.pub/
+maisha_yangu/**/*.g.dart
+maisha_yangu/**/*.freezed.dart
+maisha_yangu/android/.gradle/
+maisha_yangu/android/local.properties
+maisha_yangu/ios/Pods/
+maisha_yangu/ios/.symlinks/
+
+# Node / backend
+backend/node_modules/
+backend/dist/
+backend/coverage/
+
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Local databases
+*.sqlite
+*.db
+
+# Dev-only seed fixtures with any accidental real data (never commit; see §16.1 rule 7)
+backend/seed/*.local.*
