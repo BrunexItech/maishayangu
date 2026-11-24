@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/state/app_preferences.dart';
+import '../../core/auth/auth_providers.dart';
 
 /// §13.3 settings. Only real, wired controls appear here — language and
 /// discreet mode actually change app behaviour; nothing else is listed until
@@ -36,6 +38,15 @@ class ProfileScreen extends ConsumerWidget {
             subtitle: Text(l10n.discreetModeDescription),
             value: discreet,
             onChanged: (value) => ref.read(discreetModeProvider.notifier).state = value,
+          ),
+          const Divider(height: AppSpacing.lg),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Sign out'),
+            onTap: () async {
+              await ref.read(authRepositoryProvider).signOut();
+              if (context.mounted) context.go('/onboarding/language');
+            },
           ),
         ],
       ),

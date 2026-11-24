@@ -3,10 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 
-/// §4.1 welcome/value-proposition screen. Sign-up/sign-in (phone OTP, §4.1)
-/// is implemented on the backend (backend/src/modules/auth) but not yet wired
-/// into this screen — tracked in docs/architecture/roadmap.md rather than
-/// faked here with a button that doesn't authenticate anything (§16.1 rule 2).
+/// §4.1 welcome/value-proposition screen, leading into phone sign-up/sign-in.
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -36,7 +33,7 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xl),
               ElevatedButton(
-                onPressed: () => context.go('/home'),
+                onPressed: () => context.go('/onboarding/phone'),
                 child: Text(l10n.onboardingContinue),
               ),
             ],
