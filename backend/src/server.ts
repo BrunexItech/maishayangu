@@ -8,6 +8,7 @@ import { authRoutes } from "./modules/auth/router.js";
 import { financeRoutes } from "./modules/finance/router.js";
 import { productivityRoutes } from "./modules/productivity/router.js";
 import { healthRoutes } from "./modules/health/router.js";
+import { privacyRoutes } from "./modules/privacy/router.js";
 
 const app = Fastify({ logger: true });
 
@@ -37,6 +38,7 @@ await app.register(authRoutes);
 await app.register(financeRoutes);
 await app.register(productivityRoutes);
 await app.register(healthRoutes);
+await app.register(privacyRoutes);
 
 app.listen({ port: config.port, host: "0.0.0.0" }).catch((error) => {
   app.log.error(error);

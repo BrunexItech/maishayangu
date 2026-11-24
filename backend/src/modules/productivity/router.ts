@@ -30,9 +30,10 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
 
   app.get("/habits", async (req) => {
     return withUserTransaction(req.userId!, async (client) => {
-      const { rows } = await client.query("select * from habits where status != 'archived' order by created_at", [
-        req.userId,
-      ]);
+      const { rows } = await client.query(
+        "select * from habits where user_id = $1 and status != 'archived' order by created_at",
+        [req.userId],
+      );
       return rows;
     });
   });
