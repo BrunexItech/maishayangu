@@ -48,6 +48,10 @@ export interface SleepSpendingPattern {
   shortSleepAvgMinor: number | null;
   normalSleepAvgMinor: number | null;
   percentHigher: number | null;
+  // §12.3: "every insight shows its date range [and] data used" — the
+  // range of the paired days themselves, not an arbitrary fixed window.
+  earliestDate: string | null;
+  latestDate: string | null;
 }
 
 const SHORT_SLEEP_THRESHOLD_MINUTES = 360; // 6 hours — §12.3's own example uses this exact cutoff
@@ -85,18 +89,31 @@ export function evaluateSleepVsSpendingPattern(sleep: DailySleep[], spending: Da
     shortSleepAvgMinor: null,
     normalSleepAvgMinor: null,
     percentHigher: null,
+    earliestDate: null,
+    latestDate: null,
   };
   if (pairs.length < MIN_PAIRED_DAYS) return emptyResult;
 
-  const dates = pairs.map((p) => new Date(p.date).getTime());
-  const spanDays = (Math.max(...dates) - Math.min(...dates)) / 86_400_000 + 1;
+  // Date strings are yyyy-mm-dd, so lexicographic min/max is also
+  // chronological min/max — no Date parsing needed for this part.
+  const sortedDates = pairs.map((p) => p.date).sort();
+  const earliestDate = sortedDates[0]!;
+  const latestDate = sortedDates[sortedDates.length - 1]!;
+  const spanDays = (new Date(latestDate).getTime() - new Date(earliestDate).getTime()) / 86_400_000 + 1;
   const weeksSpanned = Math.ceil(spanDays / 7);
-  if (weeksSpanned < MIN_WEEKS_SPANNED) return { ...emptyResult, weeksSpanned };
+  if (weeksSpanned < MIN_WEEKS_SPANNED) return { ...emptyResult, weeksSpanned, earliestDate, latestDate };
 
   const shortSleepDays = pairs.filter((p) => p.durationMinutes < SHORT_SLEEP_THRESHOLD_MINUTES);
   const normalSleepDays = pairs.filter((p) => p.durationMinutes >= SHORT_SLEEP_THRESHOLD_MINUTES);
   if (shortSleepDays.length < MIN_DAYS_PER_BUCKET || normalSleepDays.length < MIN_DAYS_PER_BUCKET) {
-    return { ...emptyResult, weeksSpanned, shortSleepDayCount: shortSleepDays.length, normalSleepDayCount: normalSleepDays.length };
+    return {
+      ...emptyResult,
+      weeksSpanned,
+      earliestDate,
+      latestDate,
+      shortSleepDayCount: shortSleepDays.length,
+      normalSleepDayCount: normalSleepDays.length,
+    };
   }
 
   const average = (items: typeof pairs) => items.reduce((sum, p) => sum + p.amountMinor, 0) / items.length;
@@ -109,6 +126,8 @@ export function evaluateSleepVsSpendingPattern(sleep: DailySleep[], spending: Da
     hasPattern,
     pairedDays: pairs.length,
     weeksSpanned,
+    earliestDate,
+    latestDate,
     shortSleepThresholdMinutes: SHORT_SLEEP_THRESHOLD_MINUTES,
     shortSleepDayCount: shortSleepDays.length,
     normalSleepDayCount: normalSleepDays.length,

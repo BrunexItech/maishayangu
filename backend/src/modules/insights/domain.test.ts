@@ -87,6 +87,8 @@ describe("cross-module insight (§12.3: co-occurrence, never causation)", () => 
     expect(result.percentHigher).toBe(40);
     expect(result.shortSleepAvgMinor).toBe(1400);
     expect(result.normalSleepAvgMinor).toBe(1000);
+    expect(result.earliestDate).toBe(days[0]);
+    expect(result.latestDate).toBe(days[days.length - 1]);
   });
 
   it("never reports a pattern in the opposite direction (normal-sleep days spending more)", () => {
