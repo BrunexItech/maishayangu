@@ -97,6 +97,7 @@ class FinanceTransaction {
     required this.occurredAt,
     this.counterparty,
     this.notes,
+    this.categoryId,
   });
 
   final String id;
@@ -105,6 +106,7 @@ class FinanceTransaction {
   final DateTime occurredAt;
   final String? counterparty;
   final String? notes;
+  final String? categoryId;
 
   factory FinanceTransaction.fromJson(Map<String, dynamic> json) => FinanceTransaction(
         id: json['id'] as String,
@@ -113,6 +115,7 @@ class FinanceTransaction {
         occurredAt: DateTime.parse(json['occurred_at'] as String),
         counterparty: json['counterparty'] as String?,
         notes: json['notes'] as String?,
+        categoryId: json['category_id'] as String?,
       );
 }
 

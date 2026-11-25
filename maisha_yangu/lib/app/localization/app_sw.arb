@@ -202,6 +202,17 @@
   "debtPayoffNoDebts": "Ongeza deni kwanza kuona mpango wa kulipa.",
   "debtPayoffViewPlan": "Mpango wa kulipa deni",
 
+  "reportsTitle": "Ripoti",
+  "reportsThisMonth": "Mwezi huu",
+  "reportsTotalIncome": "Jumla ya mapato",
+  "reportsTotalExpense": "Jumla ya matumizi",
+  "reportsByCategory": "Matumizi kwa aina",
+  "reportsNoDataYet": "Bado hakuna data ya kutosha.",
+  "reportsSourceNote": "Kulingana tu na miamala uliyoweka au kuagiza kwenye programu. Huenda isionyeshe hali yako kamili ya kifedha.",
+  "reportsDateRange": "{start} hadi {end}",
+  "@reportsDateRange": { "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } } },
+  "financeViewReports": "Ripoti",
+
   "habitsTitle": "Mazoea",
   "habitsNewDaily": "Zoea jipya la kila siku",
   "habitsName": "Jina",

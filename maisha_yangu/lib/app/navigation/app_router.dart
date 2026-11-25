@@ -6,6 +6,7 @@ import '../../features/finance/budgets_savings_debts_screen.dart';
 import '../../features/finance/debt_payoff_screen.dart';
 import '../../features/finance/finance_overview_screen.dart';
 import '../../features/finance/mpesa_paste_screen.dart';
+import '../../features/finance/reports_screen.dart';
 import '../../features/cycle/cycle_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/habits/habits_screen.dart';
@@ -49,6 +50,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/finance/budgets-savings-debts', builder: (context, state) => const BudgetsSavingsDebtsScreen()),
       GoRoute(path: '/finance/bills', builder: (context, state) => const BillsScreen()),
       GoRoute(path: '/finance/debt-payoff', builder: (context, state) => const DebtPayoffScreen()),
+      GoRoute(path: '/finance/reports', builder: (context, state) => const ReportsScreen()),
       GoRoute(path: '/habits', builder: (context, state) => const HabitsScreen()),
       GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
       GoRoute(path: '/health', builder: (context, state) => const HealthScreen()),

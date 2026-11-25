@@ -202,6 +202,17 @@
   "debtPayoffNoDebts": "Add a debt first to see a repayment plan.",
   "debtPayoffViewPlan": "Repayment planner",
 
+  "reportsTitle": "Reports",
+  "reportsThisMonth": "This month",
+  "reportsTotalIncome": "Total income",
+  "reportsTotalExpense": "Total expense",
+  "reportsByCategory": "Expenses by category",
+  "reportsNoDataYet": "Not enough data yet.",
+  "reportsSourceNote": "Based only on transactions you've recorded or imported in the app. It may not reflect your full financial picture.",
+  "reportsDateRange": "{start} to {end}",
+  "@reportsDateRange": { "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } } },
+  "financeViewReports": "Reports",
+
   "habitsTitle": "Mazoea · Habits",
   "habitsNewDaily": "New daily habit",
   "habitsName": "Name",
