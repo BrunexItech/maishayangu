@@ -185,6 +185,10 @@
   "aiDataUsedLabel": "Data used: {categories}",
   "@aiDataUsedLabel": { "placeholders": { "categories": { "type": "String" } } },
   "aiGoToSettings": "Go to settings",
+  "aiProposalConfirm": "Yes, add it",
+  "aiProposalReject": "No, thanks",
+  "aiProposalConfirmed": "Added to your tasks.",
+  "aiProposalRejected": "Okay, I won't add it.",
   "aiIntro": "Maisha AI only reads what you explicitly allow. It can currently answer questions about your spending or habit streaks.",
 
   "cycleTitle": "Mzunguko",

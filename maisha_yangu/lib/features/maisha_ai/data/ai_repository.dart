@@ -17,13 +17,33 @@ class CrisisResource {
       );
 }
 
-class AiAnswer {
-  AiAnswer({required this.type, required this.message, this.dataUsed = const [], this.resources = const []});
+/// §12.1: "Write actions return an ai_action_proposal the user must
+/// confirm in the UI." Nothing in this model is a write — confirming or
+/// rejecting is a separate explicit call (AiRepository.confirmProposal /
+/// rejectProposal), never implied by just showing this.
+class AiActionProposal {
+  AiActionProposal({required this.id, required this.proposalType, required this.payload});
+  final String id;
+  final String proposalType; // currently only 'create_task'
+  final Map<String, dynamic> payload;
 
-  final String type; // 'crisis_response' | 'consent_required' | 'grounded_answer' | 'unsupported'
+  String? get taskTitle => proposalType == 'create_task' ? payload['title'] as String? : null;
+
+  factory AiActionProposal.fromJson(Map<String, dynamic> json) => AiActionProposal(
+        id: json['id'] as String,
+        proposalType: json['proposalType'] as String,
+        payload: json['payload'] as Map<String, dynamic>,
+      );
+}
+
+class AiAnswer {
+  AiAnswer({required this.type, required this.message, this.dataUsed = const [], this.resources = const [], this.proposal});
+
+  final String type; // 'crisis_response' | 'consent_required' | 'grounded_answer' | 'unsupported' | 'action_proposal'
   final String message;
   final List<String> dataUsed;
   final List<CrisisResource> resources;
+  final AiActionProposal? proposal;
 
   factory AiAnswer.fromJson(Map<String, dynamic> json) => AiAnswer(
         type: json['type'] as String,
@@ -33,6 +53,7 @@ class AiAnswer {
                 ?.map((e) => CrisisResource.fromJson(e as Map<String, dynamic>))
                 .toList() ??
             const [],
+        proposal: json['proposal'] == null ? null : AiActionProposal.fromJson(json['proposal'] as Map<String, dynamic>),
       );
 }
 
@@ -47,5 +68,13 @@ class AiRepository {
   Future<AiAnswer> ask(String question) async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>('/ai/ask', data: {'question': question});
     return AiAnswer.fromJson(response.data!);
+  }
+
+  Future<void> confirmProposal(String id) {
+    return _apiClient.dio.post<dynamic>('/ai/proposals/$id/confirm');
+  }
+
+  Future<void> rejectProposal(String id) {
+    return _apiClient.dio.post<dynamic>('/ai/proposals/$id/reject');
   }
 }

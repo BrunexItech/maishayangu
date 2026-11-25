@@ -185,6 +185,10 @@
   "aiDataUsedLabel": "Data iliyotumika: {categories}",
   "@aiDataUsedLabel": { "placeholders": { "categories": { "type": "String" } } },
   "aiGoToSettings": "Nenda kwenye mipangilio",
+  "aiProposalConfirm": "Ndiyo, iongeze",
+  "aiProposalReject": "Hapana, asante",
+  "aiProposalConfirmed": "Imeongezwa kwenye kazi zako.",
+  "aiProposalRejected": "Sawa, sitaiongeza.",
   "aiIntro": "Maisha AI inasoma tu kile unachokubali wazi. Kwa sasa inaweza kujibu maswali kuhusu matumizi yako au mfululizo wa mazoea yako.",
 
   "cycleTitle": "Mzunguko",

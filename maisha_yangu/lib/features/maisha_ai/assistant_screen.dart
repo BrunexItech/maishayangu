@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/state/app_preferences.dart';
+import '../planner/data/tasks_providers.dart';
 import 'data/ai_providers.dart';
 import 'data/ai_repository.dart';
 
@@ -11,6 +12,9 @@ class _Exchange {
   _Exchange({required this.question, required this.answer});
   final String question;
   final AiAnswer answer;
+  // 'confirmed' | 'rejected' | null (still pending). Mutated in place so
+  // the tile can show the outcome without re-sending the question.
+  String? proposalStatus;
 }
 
 /// §12.1 Maisha AI. Grounded in the permission broker + narrow typed tools
@@ -76,7 +80,10 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             child: ListView.builder(
               padding: const EdgeInsets.all(AppSpacing.md),
               itemCount: _exchanges.length,
-              itemBuilder: (context, index) => _ExchangeTile(exchange: _exchanges[index]),
+              itemBuilder: (context, index) => _ExchangeTile(
+                exchange: _exchanges[index],
+                onProposalResolved: () => setState(() {}),
+              ),
             ),
           ),
           SafeArea(
@@ -110,14 +117,29 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
 }
 
 class _ExchangeTile extends ConsumerWidget {
-  const _ExchangeTile({required this.exchange});
+  const _ExchangeTile({required this.exchange, required this.onProposalResolved});
   final _Exchange exchange;
+  final VoidCallback onProposalResolved;
+
+  Future<void> _confirm(WidgetRef ref) async {
+    await ref.read(aiRepositoryProvider).confirmProposal(exchange.answer.proposal!.id);
+    ref.invalidate(tasksListProvider);
+    exchange.proposalStatus = 'confirmed';
+    onProposalResolved();
+  }
+
+  Future<void> _reject(WidgetRef ref) async {
+    await ref.read(aiRepositoryProvider).rejectProposal(exchange.answer.proposal!.id);
+    exchange.proposalStatus = 'rejected';
+    onProposalResolved();
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final answer = exchange.answer;
     final isCrisis = answer.type == 'crisis_response';
+    final isProposal = answer.type == 'action_proposal';
 
     return Card(
       color: isCrisis ? AppColors.statusNegative.withValues(alpha: 0.08) : null,
@@ -145,6 +167,22 @@ class _ExchangeTile extends ConsumerWidget {
                 onPressed: () => ref.read(homeShellTabIndexProvider.notifier).state = 3,
                 child: Text(l10n.aiGoToSettings),
               ),
+            ],
+            if (isProposal) ...[
+              const SizedBox(height: AppSpacing.sm),
+              if (exchange.proposalStatus == null)
+                Row(
+                  children: [
+                    FilledButton(onPressed: () => _confirm(ref), child: Text(l10n.aiProposalConfirm)),
+                    const SizedBox(width: AppSpacing.sm),
+                    OutlinedButton(onPressed: () => _reject(ref), child: Text(l10n.aiProposalReject)),
+                  ],
+                )
+              else
+                Text(
+                  exchange.proposalStatus == 'confirmed' ? l10n.aiProposalConfirmed : l10n.aiProposalRejected,
+                  style: Theme.of(context).textTheme.labelMedium,
+                ),
             ],
             if (answer.dataUsed.isNotEmpty) ...[
               const SizedBox(height: AppSpacing.sm),
