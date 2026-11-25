@@ -4,10 +4,19 @@ import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import 'data/finance_providers.dart';
+import 'data/offline_transaction_providers.dart';
 
 /// §5.2/§5.3 quick income/expense entry — reachable within 2 taps of Home
 /// per §3. [initialDirection] lets the quick-log sheet jump straight to
 /// "expense" or "income" without an extra toggle tap.
+///
+/// Writes go through OfflineTransactionService (§1 principle 7, §14.2):
+/// saved to the local encrypted cache immediately — this is the one flow
+/// §3 names explicitly ("quick log... saved locally in under 300ms; works
+/// offline") — then queued for the server. The account list above still
+/// needs a network round trip to load (it isn't cached locally yet); that
+/// gap is tracked in docs/architecture/roadmap.md as the next increment of
+/// the same pattern, not a redesign.
 class AddTransactionScreen extends ConsumerStatefulWidget {
   const AddTransactionScreen({super.key, this.initialDirection = 'expense'});
 
@@ -48,7 +57,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       _errorMessage = null;
     });
     try {
-      await ref.read(financeRepositoryProvider).createTransaction(
+      await ref.read(offlineTransactionServiceProvider).logTransactionOfflineFirst(
             accountId: _accountId!,
             direction: _direction,
             amountMinor: amountMinor,
