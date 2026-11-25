@@ -10,6 +10,7 @@ import { productivityRoutes } from "./modules/productivity/router.js";
 import { healthRoutes } from "./modules/health/router.js";
 import { privacyRoutes } from "./modules/privacy/router.js";
 import { aiRoutes } from "./modules/ai/router.js";
+import { nutritionRoutes } from "./modules/nutrition/router.js";
 
 const app = Fastify({ logger: true });
 
@@ -41,6 +42,7 @@ await app.register(productivityRoutes);
 await app.register(healthRoutes);
 await app.register(privacyRoutes);
 await app.register(aiRoutes);
+await app.register(nutritionRoutes);
 
 app.listen({ port: config.port, host: "0.0.0.0" }).catch((error) => {
   app.log.error(error);
