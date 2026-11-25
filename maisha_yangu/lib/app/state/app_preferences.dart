@@ -12,3 +12,9 @@ final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
 /// every screen that needs to respect it reads this provider rather than the
 /// app carrying a decorative setting that does nothing.
 final discreetModeProvider = StateProvider<bool>((ref) => false);
+
+/// Which tab of HomeShell's IndexedStack is showing — shared so a screen
+/// nested inside one tab (e.g. Maisha AI's "go to settings" prompt) can
+/// genuinely switch to another tab instead of a button that claims to
+/// navigate somewhere it doesn't.
+final homeShellTabIndexProvider = StateProvider<int>((ref) => 0);

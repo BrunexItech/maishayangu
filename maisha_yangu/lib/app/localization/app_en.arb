@@ -162,6 +162,14 @@
   "notificationsPermissionAllow": "Allow reminders",
   "notificationsPermissionSkip": "Not now",
 
+  "aiTitle": "Maisha AI",
+  "aiInputHint": "Ask about your spending or habits",
+  "aiSend": "Send",
+  "aiDataUsedLabel": "Data used: {categories}",
+  "@aiDataUsedLabel": { "placeholders": { "categories": { "type": "String" } } },
+  "aiGoToSettings": "Go to settings",
+  "aiIntro": "Maisha AI only reads what you explicitly allow. It can currently answer questions about your spending or habit streaks.",
+
   "habitsTitle": "Mazoea · Habits",
   "habitsNewDaily": "New daily habit",
   "habitsName": "Name",
