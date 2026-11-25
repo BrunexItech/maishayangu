@@ -110,6 +110,11 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: _NavCard(label: l10n.moduleHealth, icon: Icons.monitor_heart_outlined, route: '/health'),
+          ),
           const SizedBox(height: AppSpacing.lg),
           const SizedBox(
             height: 160,
