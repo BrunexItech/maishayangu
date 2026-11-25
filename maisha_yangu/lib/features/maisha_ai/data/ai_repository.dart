@@ -1,12 +1,20 @@
 import '../../../core/network/api_client.dart';
 
+/// Shared with the Hisia crisis screen (features/mental_wellness) — both
+/// read the same backend/src/modules/ai/safety.ts list, one from
+/// GET /crisis/resources and one via an AI crisis response, so this is the
+/// one model shape for it rather than two that could drift apart.
 class CrisisResource {
-  CrisisResource({required this.service, required this.contact});
+  CrisisResource({required this.service, required this.contact, this.notes});
   final String service;
   final String contact;
+  final String? notes;
 
-  factory CrisisResource.fromJson(Map<String, dynamic> json) =>
-      CrisisResource(service: json['service'] as String, contact: json['contact'] as String);
+  factory CrisisResource.fromJson(Map<String, dynamic> json) => CrisisResource(
+        service: json['service'] as String,
+        contact: json['contact'] as String,
+        notes: (json['notes'] as String?)?.isEmpty ?? true ? null : json['notes'] as String,
+      );
 }
 
 class AiAnswer {

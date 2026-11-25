@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/state/app_preferences.dart';
@@ -51,7 +52,19 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.aiTitle)),
+      appBar: AppBar(
+        title: Text(l10n.aiTitle),
+        actions: [
+          // §10 crisis protocol #1: "an always-visible 'I need help now'
+          // button in this module and in Maisha AI" — not conditional on a
+          // crisis-language match in this chat.
+          IconButton(
+            icon: const Icon(Icons.sos_outlined, color: AppColors.statusNegative),
+            tooltip: l10n.crisisHelpButton,
+            onPressed: () => context.push('/crisis'),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           if (_exchanges.isEmpty)

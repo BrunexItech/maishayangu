@@ -12,6 +12,11 @@ import '../../features/goals/goals_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/health/health_screen.dart';
 import '../../features/health/medication_screen.dart';
+import '../../features/mental_wellness/breathing_screen.dart';
+import '../../features/mental_wellness/crisis_screen.dart';
+import '../../features/mental_wellness/data/mental_wellness_repository.dart';
+import '../../features/mental_wellness/journal_entry_screen.dart';
+import '../../features/mental_wellness/mental_wellness_screen.dart';
 import '../../features/nutrition/add_meal_screen.dart';
 import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/planner/planner_screen.dart';
@@ -60,6 +65,17 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/medication', builder: (context, state) => const MedicationScreen()),
       GoRoute(path: '/nutrition', builder: (context, state) => const NutritionScreen()),
       GoRoute(path: '/nutrition/add', builder: (context, state) => const AddMealScreen()),
+      GoRoute(path: '/mental-wellness', builder: (context, state) => const MentalWellnessScreen()),
+      GoRoute(path: '/mental-wellness/journal/new', builder: (context, state) => const JournalEntryScreen()),
+      GoRoute(
+        path: '/mental-wellness/journal/:id',
+        builder: (context, state) => JournalEntryScreen(existing: state.extra as JournalEntry?),
+      ),
+      GoRoute(
+        path: '/mental-wellness/breathing/:exercise',
+        builder: (context, state) => BreathingScreen(exercise: state.pathParameters['exercise']!),
+      ),
+      GoRoute(path: '/crisis', builder: (context, state) => const CrisisScreen()),
       GoRoute(path: '/wellness', builder: (context, state) => const WellnessScreen()),
       GoRoute(path: '/planner', builder: (context, state) => const PlannerScreen()),
       GoRoute(path: '/cycle', builder: (context, state) => const CycleScreen()),
