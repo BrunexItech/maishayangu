@@ -190,6 +190,18 @@
   "cycleDeleteConfirmBody": "Hii itafuta kabisa kila hedhi, dalili na makadirio yaliyorekodiwa katika sehemu hii. Hili haliwezi kutenduliwa.",
   "cycleAddSymptom": "Ongeza dalili",
 
+  "debtPayoffTitle": "Mpango wa kulipa deni",
+  "debtPayoffMethod": "Mbinu",
+  "debtPayoffAvalanche": "Avalanche (riba kubwa kwanza)",
+  "debtPayoffSnowball": "Snowball (salio dogo kwanza)",
+  "debtPayoffExtraMonthly": "Kiasi cha ziada kwa mwezi (hiari)",
+  "debtPayoffCalculate": "Kokotoa",
+  "debtPayoffNotAdvice": "Makadirio — si ushauri wa kifedha",
+  "debtPayoffMonthLabel": "Mwezi {month}",
+  "@debtPayoffMonthLabel": { "placeholders": { "month": { "type": "String" } } },
+  "debtPayoffNoDebts": "Ongeza deni kwanza kuona mpango wa kulipa.",
+  "debtPayoffViewPlan": "Mpango wa kulipa deni",
+
   "habitsTitle": "Mazoea",
   "habitsNewDaily": "Zoea jipya la kila siku",
   "habitsName": "Jina",

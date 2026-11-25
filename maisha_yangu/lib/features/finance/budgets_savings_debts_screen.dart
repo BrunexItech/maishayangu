@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
@@ -282,16 +283,23 @@ class _DebtsTab extends ConsumerWidget {
           if (debts.isEmpty) {
             return EmptyState(icon: Icons.credit_card_outlined, message: l10n.financeNoDebtsYet);
           }
-          return ListView.builder(
+          return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
-            itemCount: debts.length,
-            itemBuilder: (context, index) => Card(
-              child: ListTile(
-                title: Text(debts[index].name),
-                subtitle: Text(debts[index].direction == 'owed_by_user' ? l10n.financeYouOwe : l10n.financeOwedToYou),
-                trailing: Text(formatMinorAsKsh(debts[index].currentBalanceMinor)),
+            children: [
+              ...debts.map((debt) => Card(
+                    child: ListTile(
+                      title: Text(debt.name),
+                      subtitle: Text(debt.direction == 'owed_by_user' ? l10n.financeYouOwe : l10n.financeOwedToYou),
+                      trailing: Text(formatMinorAsKsh(debt.currentBalanceMinor)),
+                    ),
+                  )),
+              const SizedBox(height: AppSpacing.sm),
+              TextButton.icon(
+                onPressed: () => context.push('/finance/debt-payoff'),
+                icon: const Icon(Icons.calculate_outlined),
+                label: Text(l10n.debtPayoffViewPlan),
               ),
-            ),
+            ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

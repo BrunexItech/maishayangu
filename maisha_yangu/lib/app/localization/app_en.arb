@@ -190,6 +190,18 @@
   "cycleDeleteConfirmBody": "This permanently removes every period, symptom and estimate recorded in this module. This cannot be undone.",
   "cycleAddSymptom": "Add symptom",
 
+  "debtPayoffTitle": "Repayment planner",
+  "debtPayoffMethod": "Method",
+  "debtPayoffAvalanche": "Avalanche (highest interest first)",
+  "debtPayoffSnowball": "Snowball (smallest balance first)",
+  "debtPayoffExtraMonthly": "Extra amount per month (optional)",
+  "debtPayoffCalculate": "Calculate",
+  "debtPayoffNotAdvice": "Estimate — not financial advice",
+  "debtPayoffMonthLabel": "Month {month}",
+  "@debtPayoffMonthLabel": { "placeholders": { "month": { "type": "String" } } },
+  "debtPayoffNoDebts": "Add a debt first to see a repayment plan.",
+  "debtPayoffViewPlan": "Repayment planner",
+
   "habitsTitle": "Mazoea · Habits",
   "habitsNewDaily": "New daily habit",
   "habitsName": "Name",
