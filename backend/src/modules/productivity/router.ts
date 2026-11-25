@@ -108,6 +108,24 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     });
   });
 
+  app.get("/goals", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from goals where user_id = $1 and status != 'archived' order by created_at",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  app.get("/goals/:goalId/milestones", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from goal_milestones where goal_id = $1", [goalId]);
+      return rows;
+    });
+  });
+
   app.post("/goals/:goalId/milestones", async (req) => {
     const { goalId } = req.params as { goalId: string };
     const body = createMilestoneSchema.parse(req.body);

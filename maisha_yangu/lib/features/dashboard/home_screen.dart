@@ -99,15 +99,53 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: Row(
+              children: [
+                Expanded(child: _NavCard(label: l10n.moduleHabits, icon: Icons.checklist_outlined, route: '/habits')),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: _NavCard(label: l10n.moduleGoals, icon: Icons.flag_outlined, route: '/goals')),
+              ],
+            ),
+          ),
           const SizedBox(height: AppSpacing.lg),
           const SizedBox(
-            height: 200,
+            height: 160,
             child: EmptyState(
               icon: Icons.dashboard_customize_outlined,
-              message: 'More cards appear here as you log habits, goals and health readings.',
+              message: 'More cards appear here as more modules come online.',
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _NavCard extends StatelessWidget {
+  const _NavCard({required this.label, required this.icon, required this.route});
+  final String label;
+  final IconData icon;
+  final String route;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        onTap: () => context.push(route),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon),
+              const SizedBox(height: AppSpacing.xs),
+              Text(label, style: Theme.of(context).textTheme.titleSmall),
+            ],
+          ),
+        ),
       ),
     );
   }
