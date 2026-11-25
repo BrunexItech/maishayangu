@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
@@ -145,7 +146,16 @@ class HealthScreen extends ConsumerWidget {
     final measurementsAsync = ref.watch(measurementsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.healthTitle)),
+      appBar: AppBar(
+        title: Text(l10n.healthTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.medication_outlined),
+            tooltip: l10n.medicationTitle,
+            onPressed: () => context.push('/medication'),
+          ),
+        ],
+      ),
       floatingActionButton: PopupMenuButton<String>(
         icon: const Icon(Icons.add),
         onSelected: (value) {

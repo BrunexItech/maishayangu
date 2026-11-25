@@ -11,6 +11,7 @@ import '../../features/cycle/cycle_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/health/medication_screen.dart';
 import '../../features/planner/planner_screen.dart';
 import '../../features/wellness/wellness_screen.dart';
 import '../../features/onboarding/language_screen.dart';
@@ -54,6 +55,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/habits', builder: (context, state) => const HabitsScreen()),
       GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
       GoRoute(path: '/health', builder: (context, state) => const HealthScreen()),
+      GoRoute(path: '/medication', builder: (context, state) => const MedicationScreen()),
       GoRoute(path: '/wellness', builder: (context, state) => const WellnessScreen()),
       GoRoute(path: '/planner', builder: (context, state) => const PlannerScreen()),
       GoRoute(path: '/cycle', builder: (context, state) => const CycleScreen()),

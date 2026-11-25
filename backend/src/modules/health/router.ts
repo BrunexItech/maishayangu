@@ -12,6 +12,12 @@ import {
 } from "./schemas.js";
 import { classifyBloodPressure, classifyGlucose, classifyWeightOrWaist, detectHighTrend } from "./thresholds.js";
 import { computeSleepSession } from "./domain.js";
+import {
+  completeAppointmentSchema,
+  createAppointmentSchema,
+  createMedicationSchema,
+  recordMedicationEventSchema,
+} from "./medication_schemas.js";
 
 export async function healthRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", requireAuth);
@@ -190,6 +196,114 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
         `insert into mood_logs (user_id, scale_value, emotion_tags, stress_rating, energy_rating, occurred_at)
          values ($1,$2,$3,$4,$5,$6) returning *`,
         [req.userId, body.scaleValue, body.emotionTags, body.stressRating ?? null, body.energyRating ?? null, body.occurredAt],
+      );
+      return rows[0];
+    });
+  });
+
+  // --- Medication reminders (§7.2) -----------------------------------------
+  // "the app MUST NOT prescribe, change doses, stop medication or suggest
+  // substitutions" — this module only ever records the user's or
+  // clinician's existing instructions, never generates or alters them.
+
+  app.post("/medications", async (req) => {
+    const body = createMedicationSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into medications (user_id, name, dose_instructions, schedule_json, start_date, end_date, notes)
+         values ($1,$2,$3,$4,$5,$6,$7) returning *`,
+        [req.userId, body.name, body.doseInstructions ?? null, body.schedule, body.startDate ?? null, body.endDate ?? null, body.notes ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  app.get("/medications", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from medications where user_id = $1 and status != 'archived' order by created_at",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  // §7.2 acceptance criterion: "adherence is recorded without shaming; no
+  // automatic dose recommendations" — this just logs what the user reports.
+  app.post("/medications/:medicationId/events", async (req) => {
+    const { medicationId } = req.params as { medicationId: string };
+    const body = recordMedicationEventSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into medication_events (medication_id, scheduled_at, status, recorded_at)
+         values ($1,$2,$3, case when $3 != 'not_recorded' then now() else null end) returning *`,
+        [medicationId, body.scheduledAt, body.status],
+      );
+      return rows[0];
+    });
+  });
+
+  app.get("/medications/:medicationId/events", async (req) => {
+    const { medicationId } = req.params as { medicationId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from medication_events where medication_id = $1 order by scheduled_at desc",
+        [medicationId],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/medications/:medicationId/pause", async (req) => {
+    const { medicationId } = req.params as { medicationId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("update medications set status = 'paused' where id = $1 returning *", [medicationId]);
+      return rows[0];
+    });
+  });
+
+  // --- Appointments (§7.3) --------------------------------------------------
+
+  app.post("/appointments", async (req) => {
+    const body = createAppointmentSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into appointments (user_id, title, provider, facility, scheduled_at, preparation_notes)
+         values ($1,$2,$3,$4,$5,$6) returning *`,
+        [req.userId, body.title, body.provider ?? null, body.facility ?? null, body.scheduledAt, body.preparationNotes ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  app.get("/appointments", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from appointments where user_id = $1 order by scheduled_at",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/appointments/:appointmentId/complete", async (req) => {
+    const { appointmentId } = req.params as { appointmentId: string };
+    const body = completeAppointmentSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "update appointments set status = 'completed', post_visit_notes = $1 where id = $2 returning *",
+        [body.postVisitNotes ?? null, appointmentId],
+      );
+      return rows[0];
+    });
+  });
+
+  app.post("/appointments/:appointmentId/cancel", async (req) => {
+    const { appointmentId } = req.params as { appointmentId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "update appointments set status = 'cancelled' where id = $1 returning *",
+        [appointmentId],
       );
       return rows[0];
     });
