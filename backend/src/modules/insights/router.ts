@@ -1,7 +1,14 @@
 import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
-import { habitCompletionPercent, loggingConsistencyPercent, sleepRegularityLabel } from "./domain.js";
+import {
+  evaluateSleepVsSpendingPattern,
+  habitCompletionPercent,
+  loggingConsistencyPercent,
+  sleepRegularityLabel,
+  type DailySleep,
+  type DailySpending,
+} from "./domain.js";
 
 /**
  * §12.2 Life Pulse. "The default MUST NOT be one opaque 'life score'" —
@@ -124,6 +131,32 @@ export async function insightsRoutes(app: FastifyInstance): Promise<void> {
           basis: { totalDays: 7 },
         },
       };
+    });
+  });
+
+  // §12.3 cross-module insight. All the statistical judgment (minimum
+  // data, bucketing, direction, the 20%-or-more threshold) lives in
+  // domain.ts, covered by its own unit tests — this route only fetches
+  // the two raw daily series and hands them over.
+  app.get("/insights/cross-module/sleep-vs-spending", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const [sleepRows, spendingRows] = await Promise.all([
+        client.query<{ date: string; duration_minutes: number }>(
+          "select wake_date as date, duration_minutes from sleep_logs where user_id = $1",
+          [req.userId],
+        ),
+        client.query<{ date: string; amount_minor: string }>(
+          `select date(occurred_at) as date, sum(amount_minor) as amount_minor
+           from transactions where user_id = $1 and direction = 'expense'
+           group by date(occurred_at)`,
+          [req.userId],
+        ),
+      ]);
+
+      const sleep: DailySleep[] = sleepRows.rows.map((r) => ({ date: r.date, durationMinutes: r.duration_minutes }));
+      const spending: DailySpending[] = spendingRows.rows.map((r) => ({ date: r.date, amountMinor: Number(r.amount_minor) }));
+
+      return evaluateSleepVsSpendingPattern(sleep, spending);
     });
   });
 }

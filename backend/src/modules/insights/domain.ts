@@ -26,3 +26,94 @@ export function habitCompletionPercent(done: number, skipped: number): number | 
 export function sleepRegularityLabel(stdDevMinutes: number): "regular" | "variable" {
   return stdDevMinutes < 90 ? "regular" : "variable";
 }
+
+export interface DailySleep {
+  date: string; // yyyy-mm-dd
+  durationMinutes: number;
+}
+
+export interface DailySpending {
+  date: string; // yyyy-mm-dd
+  amountMinor: number;
+}
+
+export interface SleepSpendingPattern {
+  hasEnoughData: boolean;
+  hasPattern: boolean;
+  pairedDays: number;
+  weeksSpanned: number;
+  shortSleepThresholdMinutes: number;
+  shortSleepDayCount: number;
+  normalSleepDayCount: number;
+  shortSleepAvgMinor: number | null;
+  normalSleepAvgMinor: number | null;
+  percentHigher: number | null;
+}
+
+const SHORT_SLEEP_THRESHOLD_MINUTES = 360; // 6 hours — §12.3's own example uses this exact cutoff
+const MIN_PAIRED_DAYS = 6; // §12.3: "at least 6 paired data points"
+const MIN_WEEKS_SPANNED = 3; // §12.3: "at least 3 weeks of data in both modules"
+const MIN_DAYS_PER_BUCKET = 2; // a comparison between two averages needs more than one point per side
+const NOTABLE_DIFFERENCE_RATIO = 1.2; // only call out a difference big enough to not just be noise
+
+/**
+ * §12.3's own worked example: "In weeks you logged under 6 hours of
+ * sleep, your spending on takeaways was 40% higher." This is that exact
+ * recipe, generalised from "takeaways" to all expense spending (there is
+ * no guaranteed "takeaways" category — every user's categories differ —
+ * so narrowing to one category name would be fragile, not more honest).
+ *
+ * "Co-occurrence, never causation" (§12.3) — this function only ever
+ * reports that two things happened on the same days at a different rate;
+ * nothing here, and nothing in how its result is worded by the client,
+ * may claim one caused the other.
+ */
+export function evaluateSleepVsSpendingPattern(sleep: DailySleep[], spending: DailySpending[]): SleepSpendingPattern {
+  const spendingByDate = new Map(spending.map((s) => [s.date, s.amountMinor]));
+  const pairs = sleep
+    .filter((s) => spendingByDate.has(s.date))
+    .map((s) => ({ date: s.date, durationMinutes: s.durationMinutes, amountMinor: spendingByDate.get(s.date)! }));
+
+  const emptyResult: SleepSpendingPattern = {
+    hasEnoughData: false,
+    hasPattern: false,
+    pairedDays: pairs.length,
+    weeksSpanned: 0,
+    shortSleepThresholdMinutes: SHORT_SLEEP_THRESHOLD_MINUTES,
+    shortSleepDayCount: 0,
+    normalSleepDayCount: 0,
+    shortSleepAvgMinor: null,
+    normalSleepAvgMinor: null,
+    percentHigher: null,
+  };
+  if (pairs.length < MIN_PAIRED_DAYS) return emptyResult;
+
+  const dates = pairs.map((p) => new Date(p.date).getTime());
+  const spanDays = (Math.max(...dates) - Math.min(...dates)) / 86_400_000 + 1;
+  const weeksSpanned = Math.ceil(spanDays / 7);
+  if (weeksSpanned < MIN_WEEKS_SPANNED) return { ...emptyResult, weeksSpanned };
+
+  const shortSleepDays = pairs.filter((p) => p.durationMinutes < SHORT_SLEEP_THRESHOLD_MINUTES);
+  const normalSleepDays = pairs.filter((p) => p.durationMinutes >= SHORT_SLEEP_THRESHOLD_MINUTES);
+  if (shortSleepDays.length < MIN_DAYS_PER_BUCKET || normalSleepDays.length < MIN_DAYS_PER_BUCKET) {
+    return { ...emptyResult, weeksSpanned, shortSleepDayCount: shortSleepDays.length, normalSleepDayCount: normalSleepDays.length };
+  }
+
+  const average = (items: typeof pairs) => items.reduce((sum, p) => sum + p.amountMinor, 0) / items.length;
+  const shortSleepAvg = average(shortSleepDays);
+  const normalSleepAvg = average(normalSleepDays);
+  const hasPattern = normalSleepAvg > 0 && shortSleepAvg > normalSleepAvg * NOTABLE_DIFFERENCE_RATIO;
+
+  return {
+    hasEnoughData: true,
+    hasPattern,
+    pairedDays: pairs.length,
+    weeksSpanned,
+    shortSleepThresholdMinutes: SHORT_SLEEP_THRESHOLD_MINUTES,
+    shortSleepDayCount: shortSleepDays.length,
+    normalSleepDayCount: normalSleepDays.length,
+    shortSleepAvgMinor: Math.round(shortSleepAvg),
+    normalSleepAvgMinor: Math.round(normalSleepAvg),
+    percentHigher: hasPattern ? Math.round(((shortSleepAvg - normalSleepAvg) / normalSleepAvg) * 100) : null,
+  };
+}
