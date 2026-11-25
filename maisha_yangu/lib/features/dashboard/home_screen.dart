@@ -123,6 +123,11 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            child: _NavCard(label: l10n.modulePlanner, icon: Icons.task_alt_outlined, route: '/planner'),
+          ),
           const SizedBox(height: AppSpacing.lg),
           const SizedBox(
             height: 160,
