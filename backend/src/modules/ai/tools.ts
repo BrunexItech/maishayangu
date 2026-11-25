@@ -1,6 +1,7 @@
 import type { PoolClient } from "pg";
 import { sumIncomeExpense, type TransactionLike } from "../finance/domain.js";
 import { calculateStreak, expandScheduledDates } from "../productivity/domain.js";
+import { computeLifePulse, computeSleepVsSpending } from "../insights/queries.js";
 
 /**
  * §12.1: "Tools exposed to the model are narrow and typed." Each tool here
@@ -76,4 +77,40 @@ export async function getHabitStreakSummary(client: PoolClient, userId: string):
   );
 
   return { habits, dataCategoriesAccessed: ["habits", "habit_logs"] };
+}
+
+export interface LifePulseSummaryResult {
+  financeTrackingPercent: number;
+  healthLoggingPercent: number;
+  habitCompletionPercent: number | null;
+  sleepVsSpendingPattern: { found: boolean; percentHigher: number | null };
+  dataCategoriesAccessed: string[];
+}
+
+/**
+ * §12.1 cross-module summary tool, backing a Maisha AI "how am I doing
+ * overall?" style question. Calls the exact same queries the
+ * /insights/life-pulse and /insights/cross-module/sleep-vs-spending
+ * routes use (../insights/queries.js) — never a second, hand-rolled
+ * summary that could disagree with what the Life Pulse screen shows.
+ *
+ * Same consent gate as every other tool in this file (hasAiAccessConsent,
+ * checked by the router before any tool call) — true per-module toggles
+ * ("Cycle, journal and health data each need their own toggle", §12.1
+ * rule 2) aren't built for any tool here yet, this one included; that's
+ * a pre-existing gap, not something new to this tool.
+ */
+export async function getLifePulseSummary(client: PoolClient, userId: string): Promise<LifePulseSummaryResult> {
+  const [lifePulse, sleepVsSpending] = await Promise.all([
+    computeLifePulse(client, userId),
+    computeSleepVsSpending(client, userId),
+  ]);
+
+  return {
+    financeTrackingPercent: lifePulse.financeTrackingConsistency.percent,
+    healthLoggingPercent: lifePulse.healthLoggingConsistency.percent,
+    habitCompletionPercent: lifePulse.habitCompletionTrend.hasEnoughData ? lifePulse.habitCompletionTrend.percent : null,
+    sleepVsSpendingPattern: { found: sleepVsSpending.hasPattern, percentHigher: sleepVsSpending.percentHigher },
+    dataCategoriesAccessed: ["finance_transactions", "health_measurements", "hydration_logs", "sleep_logs", "activity_logs", "mood_logs", "habits", "habit_logs", "goals", "journal_entries_count"],
+  };
 }

@@ -3,7 +3,7 @@ import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
 import { hasAiAccessConsent } from "./permission_broker.js";
-import { getHabitStreakSummary, getSpendingSummary } from "./tools.js";
+import { getHabitStreakSummary, getLifePulseSummary, getSpendingSummary } from "./tools.js";
 import { CRISIS_RESOURCES, CRISIS_RESPONSE_MESSAGE, detectCrisisLanguage } from "./safety.js";
 
 const askSchema = z.object({ question: z.string().min(1).max(1000) });
@@ -46,8 +46,26 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     }
 
     const lower = question.toLowerCase();
-    const asksAboutSpending = /spend|spent|expense|budget|money/.test(lower);
-    const asksAboutHabits = /habit|streak/.test(lower);
+    const asksAboutLifePulse = /overall|how am i doing|life pulse|holistic|across|everything/.test(lower);
+    const asksAboutSpending = !asksAboutLifePulse && /spend|spent|expense|budget|money/.test(lower);
+    const asksAboutHabits = !asksAboutLifePulse && /habit|streak/.test(lower);
+
+    if (asksAboutLifePulse) {
+      const result = await withUserTransaction(req.userId!, (client) => getLifePulseSummary(client, req.userId!));
+      await logToolCall(req.userId!, "get_life_pulse_summary", result.dataCategoriesAccessed);
+      const parts = [
+        `You've logged money activity on ${result.financeTrackingPercent}% of the last 7 days`,
+        `health-related activity on ${result.healthLoggingPercent}%`,
+      ];
+      if (result.habitCompletionPercent != null) {
+        parts.push(`and completed ${result.habitCompletionPercent}% of your habit check-ins`);
+      }
+      let message = `${parts.join(", ")}.`;
+      if (result.sleepVsSpendingPattern.found) {
+        message += ` On days you slept under 6 hours, your spending has tended to be about ${result.sleepVsSpendingPattern.percentHigher}% higher than on other days — that's a pattern in your own data, not a cause-and-effect claim.`;
+      }
+      return { type: "grounded_answer", message, dataUsed: result.dataCategoriesAccessed, source: "get_life_pulse_summary" };
+    }
 
     if (asksAboutSpending) {
       const result = await withUserTransaction(req.userId!, (client) =>
@@ -75,8 +93,8 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
     return {
       type: "unsupported",
       message:
-        "Maisha AI can currently only answer questions about your spending this month or your habit streaks. " +
-        "General conversation isn't available yet.",
+        "Maisha AI can currently only answer questions about your spending this month, your habit streaks, or " +
+        "how things look overall across your data. General conversation isn't available yet.",
     };
   });
 }

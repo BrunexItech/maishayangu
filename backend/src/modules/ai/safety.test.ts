@@ -21,6 +21,10 @@ describe("crisis language detection (§10, §12.1: conservative, run before any 
     expect(detectCrisisLanguage("What's my habit streak?")).toBe(false);
   });
 
+  it("does not flag an ordinary 'how am I doing overall' Life Pulse question", () => {
+    expect(detectCrisisLanguage("How am I doing overall?")).toBe(false);
+  });
+
   it("ships the exact emergency numbers from spec section 10", () => {
     const services = CRISIS_RESOURCES.map((r) => r.service);
     expect(services).toContain("Emergency services");
