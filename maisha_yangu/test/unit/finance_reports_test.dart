@@ -43,4 +43,30 @@ void main() {
       expect(result.single.totalMinor, 1000);
     });
   });
+
+  group('buildTransactionsCsv (§12.3: exported numbers must match what the screen showed)', () {
+    test('writes a header row plus one row per transaction', () {
+      final csv = buildTransactionsCsv([
+        (occurredAt: DateTime(2026, 11, 3), direction: 'expense', amountMinor: 150075, counterparty: 'Naivas', categoryName: 'Groceries'),
+      ]);
+      final lines = csv.trim().split('\r\n');
+      expect(lines, hasLength(2));
+      expect(lines[0], 'Date,Type,Category,Counterparty,Amount (KES)');
+      expect(lines[1], '2026-11-03,expense,Groceries,Naivas,1500.75');
+    });
+
+    test('quotes a counterparty that itself contains a comma, instead of corrupting the row', () {
+      final csv = buildTransactionsCsv([
+        (occurredAt: DateTime(2026, 11, 1), direction: 'expense', amountMinor: 1000, counterparty: 'Shop, Nairobi', categoryName: null),
+      ]);
+      expect(csv, contains('"Shop, Nairobi"'));
+    });
+
+    test('leaves category and counterparty blank rather than printing "null"', () {
+      final csv = buildTransactionsCsv([
+        (occurredAt: DateTime(2026, 11, 1), direction: 'income', amountMinor: 500000, counterparty: null, categoryName: null),
+      ]);
+      expect(csv, isNot(contains('null')));
+    });
+  });
 }

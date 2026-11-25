@@ -232,6 +232,11 @@
   "reportsSourceNote": "Based only on transactions you've recorded or imported in the app. It may not reflect your full financial picture.",
   "reportsDateRange": "{start} to {end}",
   "@reportsDateRange": { "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } } },
+  "reportsDateRangePick": "Change date range",
+  "reportsIncompletePeriod": "This period isn't finished yet — numbers may still change.",
+  "reportsExportCsv": "Export CSV",
+  "reportsExportSaved": "Report saved.",
+  "reportsExportFailed": "Could not save the report. Please try again.",
   "financeViewReports": "Reports",
 
   "medicationTitle": "Medication & appointments",

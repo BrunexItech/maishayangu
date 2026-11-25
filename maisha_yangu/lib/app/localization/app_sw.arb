@@ -232,6 +232,11 @@
   "reportsSourceNote": "Kulingana tu na miamala uliyoweka au kuagiza kwenye programu. Huenda isionyeshe hali yako kamili ya kifedha.",
   "reportsDateRange": "{start} hadi {end}",
   "@reportsDateRange": { "placeholders": { "start": { "type": "String" }, "end": { "type": "String" } } },
+  "reportsDateRangePick": "Badilisha kipindi",
+  "reportsIncompletePeriod": "Kipindi hiki bado hakijakamilika — nambari zinaweza kubadilika.",
+  "reportsExportCsv": "Hamisha kama CSV",
+  "reportsExportSaved": "Ripoti imehifadhiwa.",
+  "reportsExportFailed": "Imeshindikana kuhifadhi ripoti. Tafadhali jaribu tena.",
   "financeViewReports": "Ripoti",
 
   "medicationTitle": "Dawa na miadi",

@@ -290,4 +290,14 @@ class FinanceRepository {
       'newDueDate': newDueDate.toIso8601String(),
     });
   }
+
+  /// §12.3: called only after the file has actually been written to disk
+  /// (see ReportsScreen._export) — never before, and never on its own.
+  Future<void> logReportExport({required String reportType, required String format, List<String> dataCategories = const []}) {
+    return _apiClient.dio.post<dynamic>('/reports/log-export', data: {
+      'reportType': reportType,
+      'format': format,
+      'dataCategories': dataCategories,
+    });
+  }
 }
