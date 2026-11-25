@@ -144,7 +144,17 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: _NavCard(label: l10n.moduleMoodJournal, icon: Icons.self_improvement_outlined, route: '/mental-wellness'),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _NavCard(label: l10n.moduleMoodJournal, icon: Icons.self_improvement_outlined, route: '/mental-wellness'),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: _NavCard(label: l10n.moduleLifePulse, icon: Icons.insights_outlined, route: '/life-pulse'),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const SizedBox(

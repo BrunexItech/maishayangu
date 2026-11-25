@@ -11,6 +11,7 @@ import '../../features/cycle/cycle_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/life_pulse/life_pulse_screen.dart';
 import '../../features/health/medication_screen.dart';
 import '../../features/mental_wellness/breathing_screen.dart';
 import '../../features/mental_wellness/crisis_screen.dart';
@@ -76,6 +77,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
         builder: (context, state) => BreathingScreen(exercise: state.pathParameters['exercise']!),
       ),
       GoRoute(path: '/crisis', builder: (context, state) => const CrisisScreen()),
+      GoRoute(path: '/life-pulse', builder: (context, state) => const LifePulseScreen()),
       GoRoute(path: '/wellness', builder: (context, state) => const WellnessScreen()),
       GoRoute(path: '/planner', builder: (context, state) => const PlannerScreen()),
       GoRoute(path: '/cycle', builder: (context, state) => const CycleScreen()),
