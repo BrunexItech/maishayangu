@@ -201,6 +201,16 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
     });
   });
 
+  app.get("/mood-logs", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from mood_logs where user_id = $1 order by occurred_at desc limit 100",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
   // --- Medication reminders (§7.2) -----------------------------------------
   // "the app MUST NOT prescribe, change doses, stop medication or suggest
   // substitutions" — this module only ever records the user's or
