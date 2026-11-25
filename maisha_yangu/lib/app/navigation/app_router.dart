@@ -5,6 +5,7 @@ import '../../features/finance/bills_screen.dart';
 import '../../features/finance/budgets_savings_debts_screen.dart';
 import '../../features/finance/debt_payoff_screen.dart';
 import '../../features/finance/finance_overview_screen.dart';
+import '../../features/finance/import/finance_import_screen.dart';
 import '../../features/finance/mpesa_paste_screen.dart';
 import '../../features/finance/reports_screen.dart';
 import '../../features/cycle/cycle_screen.dart';
@@ -56,6 +57,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
         },
       ),
       GoRoute(path: '/finance/mpesa-paste', builder: (context, state) => const MpesaPasteScreen()),
+      GoRoute(path: '/finance/import', builder: (context, state) => const FinanceImportScreen()),
       GoRoute(path: '/finance/budgets-savings-debts', builder: (context, state) => const BudgetsSavingsDebtsScreen()),
       GoRoute(path: '/finance/bills', builder: (context, state) => const BillsScreen()),
       GoRoute(path: '/finance/debt-payoff', builder: (context, state) => const DebtPayoffScreen()),

@@ -70,6 +70,11 @@ class FinanceOverviewScreen extends ConsumerWidget {
               label: Text(l10n.financePasteMpesa),
             ),
             TextButton.icon(
+              onPressed: () => context.push('/finance/import'),
+              icon: const Icon(Icons.upload_file_outlined),
+              label: Text(l10n.financeImportTitle),
+            ),
+            TextButton.icon(
               onPressed: () => context.push('/finance/budgets-savings-debts'),
               icon: const Icon(Icons.pie_chart_outline),
               label: Text(l10n.financeBudgetsSavingsDebts),
