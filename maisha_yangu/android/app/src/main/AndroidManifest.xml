@@ -1,4 +1,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- §12.4 notifications: POST_NOTIFICATIONS is requested at runtime
+         (Android 13+) via NotificationScheduler.requestPermission(), never
+         assumed from the manifest alone. SCHEDULE_EXACT_ALARM is for
+         reminders that must fire at a specific time rather than "sometime
+         soon" — paired with an explicit user-facing grant via
+         requestExactAlarmsPermission(), not the no-prompt USE_EXACT_ALARM
+         alternative, so this stays a permission the user is actually asked
+         for (§4.1). RECEIVE_BOOT_COMPLETED lets already-scheduled reminders
+         survive a phone restart instead of silently vanishing. None of
+         these are the SMS/Call Log/broad-media permissions §13.1/§6 forbid. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <application
         android:label="maisha_yangu"
         android:name="${applicationName}"
@@ -30,6 +43,17 @@
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+        <!-- flutter_local_notifications: lets the plugin actually fire a
+             scheduled reminder, and reschedule it after a reboot. -->
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
+        <receiver android:exported="false" android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED"/>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON"/>
+            </intent-filter>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

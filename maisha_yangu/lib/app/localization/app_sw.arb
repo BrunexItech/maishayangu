@@ -157,6 +157,10 @@
   "financeBillUnpaid": "Haijalipwa",
   "financeBillDueOn": "Inatakiwa {date}",
   "@financeBillDueOn": { "placeholders": { "date": { "type": "String" } } },
+  "notificationsPermissionTitle": "Upate kikumbusho kabla ya tarehe ya malipo?",
+  "notificationsPermissionBody": "Maisha Yangu inaweza kukukumbusha kabla bili zako zinapotakiwa kulipwa. Unaweza kuzima hii wakati wowote kwenye mipangilio ya arifa ya simu yako.",
+  "notificationsPermissionAllow": "Ruhusu vikumbusho",
+  "notificationsPermissionSkip": "Sio sasa",
 
   "habitsTitle": "Mazoea",
   "habitsNewDaily": "Zoea jipya la kila siku",

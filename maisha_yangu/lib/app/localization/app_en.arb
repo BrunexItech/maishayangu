@@ -157,6 +157,10 @@
   "financeBillUnpaid": "Unpaid",
   "financeBillDueOn": "Due {date}",
   "@financeBillDueOn": { "placeholders": { "date": { "type": "String" } } },
+  "notificationsPermissionTitle": "Get a reminder before this is due?",
+  "notificationsPermissionBody": "Maisha Yangu can remind you before your bills are due. You can turn this off anytime in your phone's notification settings.",
+  "notificationsPermissionAllow": "Allow reminders",
+  "notificationsPermissionSkip": "Not now",
 
   "habitsTitle": "Mazoea · Habits",
   "habitsNewDaily": "New daily habit",

@@ -4,8 +4,11 @@ import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import '../../app/shared_widgets/empty_state.dart';
+import '../../core/notifications/notification_providers.dart';
 import 'data/finance_providers.dart';
 import 'data/finance_repository.dart';
+
+const _defaultReminderOffsetMinutes = 1440; // 24h before, matches the backend default
 
 /// §5.9: rent, KPLC, water, school fees, SHA contributions, subscriptions,
 /// loan repayments and chama dates. Recurrence generation is Phase 2 scope
@@ -55,13 +58,54 @@ class BillsScreen extends ConsumerWidget {
       ),
     );
     if (confirmed != true || titleController.text.trim().isEmpty) return;
+    final title = titleController.text.trim();
 
-    await ref.read(financeRepositoryProvider).createBill(
-          title: titleController.text.trim(),
+    final bill = await ref.read(financeRepositoryProvider).createBill(
+          title: title,
           amountMinor: parseAmountMinor(amountController.text),
           dueDate: dueDate,
         );
     ref.invalidate(billsProvider);
+
+    if (context.mounted) {
+      await _maybeScheduleReminder(context, ref, bill: bill, title: title, dueDate: dueDate);
+    }
+  }
+
+  /// §4.1 just-in-time permissions: explained right before the first time a
+  /// reminder is actually needed, not as a blanket request at app launch.
+  Future<void> _maybeScheduleReminder(
+    BuildContext context,
+    WidgetRef ref, {
+    required Bill bill,
+    required String title,
+    required DateTime dueDate,
+  }) async {
+    final l10n = AppLocalizations.of(context);
+    final wantsReminder = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.notificationsPermissionTitle),
+        content: Text(l10n.notificationsPermissionBody),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.notificationsPermissionSkip)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.notificationsPermissionAllow)),
+        ],
+      ),
+    );
+    if (wantsReminder != true) return;
+
+    final scheduler = ref.read(notificationSchedulerProvider);
+    final granted = await scheduler.requestPermission();
+    if (!granted) return;
+
+    await scheduler.scheduleBillReminder(
+      billId: bill.id,
+      title: title,
+      body: l10n.financeBillDueOn('${dueDate.day}/${dueDate.month}/${dueDate.year}'),
+      dueAt: dueDate,
+      offsetMinutes: _defaultReminderOffsetMinutes,
+    );
   }
 
   @override
@@ -113,6 +157,7 @@ class _BillTile extends ConsumerWidget {
             ? null
             : () async {
                 await ref.read(financeRepositoryProvider).markBillPaid(bill.id);
+                await ref.read(notificationSchedulerProvider).cancelBillReminder(bill.id);
                 ref.invalidate(billsProvider);
               },
       ),
