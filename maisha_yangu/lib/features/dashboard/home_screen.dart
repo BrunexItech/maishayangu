@@ -126,7 +126,20 @@ class HomeScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.sm),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: _NavCard(label: l10n.modulePlanner, icon: Icons.task_alt_outlined, route: '/planner'),
+            child: Row(
+              children: [
+                Expanded(child: _NavCard(label: l10n.modulePlanner, icon: Icons.task_alt_outlined, route: '/planner')),
+                const SizedBox(width: AppSpacing.sm),
+                // §8/§4.2: discreet mode renames this card to a neutral label.
+                Expanded(
+                  child: _NavCard(
+                    label: discreet ? l10n.cycleDiscreetTitle : l10n.moduleCycle,
+                    icon: Icons.calendar_today_outlined,
+                    route: '/cycle',
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: AppSpacing.lg),
           const SizedBox(

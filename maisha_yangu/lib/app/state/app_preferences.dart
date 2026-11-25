@@ -18,3 +18,9 @@ final discreetModeProvider = StateProvider<bool>((ref) => false);
 /// genuinely switch to another tab instead of a button that claims to
 /// navigate somewhere it doesn't.
 final homeShellTabIndexProvider = StateProvider<int>((ref) => 0);
+
+/// §8: "The module is off by default and offered neutrally during
+/// onboarding." Not yet persisted across app restarts — same simplification
+/// as discreetModeProvider above; a real per-module onboarding picker is
+/// Phase 1/2 follow-up (docs/architecture/roadmap.md), not built yet.
+final cycleModuleEnabledProvider = StateProvider<bool>((ref) => false);

@@ -45,7 +45,35 @@ class OutboxTransactions extends Table {
   Set<Column> get primaryKey => {localId};
 }
 
-@DriftDatabase(tables: [LocalTransactions, OutboxTransactions])
+/// §8 / §16.3 #3: cycle data is local-only by default — there is no
+/// server-side table or API route for it at all (unlike LocalTransactions,
+/// which mirrors a server row). Encrypted by the same SQLCipher database as
+/// everything else in this file; an opt-in encrypted backup is a Phase 2+
+/// follow-up, not built yet, so today "local-only" is simply the only
+/// place this data exists.
+class CycleLogs extends Table {
+  TextColumn get id => text()();
+  DateTimeColumn get periodStart => dateTime()();
+  DateTimeColumn get periodEnd => dateTime().nullable()();
+  // {"2026-03-01": "medium", "2026-03-02": "heavy", ...} — day -> flow level.
+  TextColumn get flowByDayJson => text().withDefault(const Constant('{}'))();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class CycleSymptoms extends Table {
+  TextColumn get id => text()();
+  TextColumn get cycleLogId => text().references(CycleLogs, #id)();
+  TextColumn get symptom => text()();
+  TextColumn get severity => text().nullable()();
+  TextColumn get notes => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@DriftDatabase(tables: [LocalTransactions, OutboxTransactions, CycleLogs, CycleSymptoms])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
@@ -54,7 +82,18 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        onCreate: (m) => m.createAll(),
+        onUpgrade: (m, from, to) async {
+          if (from < 2) {
+            await m.createTable(cycleLogs);
+            await m.createTable(cycleSymptoms);
+          }
+        },
+      );
 }
 
 /// §13.2/§14.1: the local store is encrypted with SQLCipher, keyed by a
