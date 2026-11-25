@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import 'data/finance_providers.dart';
 import 'data/offline_transaction_providers.dart';
@@ -42,13 +43,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     final amountMinor = parseAmountMinor(_amountController.text);
     if (amountMinor == null) {
-      setState(() => _errorMessage = 'Enter a valid amount.');
+      setState(() => _errorMessage = l10n.financeEnterValidAmount);
       return;
     }
     if (_accountId == null) {
-      setState(() => _errorMessage = 'Choose an account.');
+      setState(() => _errorMessage = l10n.financeChooseAccount);
       return;
     }
 
@@ -67,7 +69,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
       ref.invalidate(transactionsProvider);
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _errorMessage = 'Could not save this entry. Please try again.');
+      setState(() => _errorMessage = l10n.financeCouldNotSaveEntry);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -75,19 +77,20 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accountsAsync = ref.watch(accountsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_direction == 'income' ? 'Add income' : 'Add expense')),
+      appBar: AppBar(title: Text(_direction == 'income' ? l10n.financeAddIncomeTitle : l10n.financeAddExpenseTitle)),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'expense', label: Text('Expense')),
-                ButtonSegment(value: 'income', label: Text('Income')),
+              segments: [
+                ButtonSegment(value: 'expense', label: Text(l10n.financeExpense)),
+                ButtonSegment(value: 'income', label: Text(l10n.financeIncome)),
               ],
               selected: {_direction},
               onSelectionChanged: (selection) => setState(() => _direction = selection.first),
@@ -98,23 +101,23 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
             accountsAsync.when(
               data: (accounts) {
                 if (accounts.isEmpty) {
-                  return const Text('Add an account first before logging a transaction.');
+                  return Text(l10n.financeAddAccountFirst);
                 }
                 _accountId ??= accounts.first.id;
                 return DropdownButtonFormField<String>(
                   initialValue: _accountId,
-                  decoration: const InputDecoration(labelText: 'Account'),
+                  decoration: InputDecoration(labelText: l10n.financeAccount),
                   items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
                   onChanged: (value) => setState(() => _accountId = value),
                 );
               },
               loading: () => const LinearProgressIndicator(),
-              error: (error, stackTrace) => const Text('Could not load accounts.'),
+              error: (error, stackTrace) => Text(l10n.financeCouldNotLoadAccountsShort),
             ),
             const SizedBox(height: AppSpacing.md),
             TextField(
               controller: _counterpartyController,
-              decoration: const InputDecoration(labelText: 'From / to (optional)'),
+              decoration: InputDecoration(labelText: l10n.financeFromTo),
             ),
             if (_errorMessage != null) ...[
               const SizedBox(height: AppSpacing.sm),
@@ -125,7 +128,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
               onPressed: _isSubmitting ? null : _submit,
               child: _isSubmitting
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+                  : Text(l10n.commonSave),
             ),
           ],
         ),

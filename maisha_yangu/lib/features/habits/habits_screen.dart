@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/habits_providers.dart';
 import 'data/habits_repository.dart';
@@ -11,17 +12,18 @@ class HabitsScreen extends ConsumerWidget {
   const HabitsScreen({super.key});
 
   Future<void> _showAddHabitDialog(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     final name = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New daily habit'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Name')),
+        title: Text(l10n.habitsNewDaily),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: l10n.habitsName)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
-            child: const Text('Add'),
+            child: Text(l10n.commonAdd),
           ),
         ],
       ),
@@ -34,10 +36,11 @@ class HabitsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final habitsAsync = ref.watch(habitsListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mazoea · Habits')),
+      appBar: AppBar(title: Text(l10n.habitsTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddHabitDialog(context, ref),
         child: const Icon(Icons.add),
@@ -45,10 +48,7 @@ class HabitsScreen extends ConsumerWidget {
       body: habitsAsync.when(
         data: (habits) {
           if (habits.isEmpty) {
-            return const EmptyState(
-              icon: Icons.checklist_outlined,
-              message: 'No habits yet. Add one to start tracking — streaks are optional and can be turned off.',
-            );
+            return EmptyState(icon: Icons.checklist_outlined, message: l10n.habitsNoneYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -57,7 +57,7 @@ class HabitsScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load habits. Please try again.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.habitsCouldNotLoad)),
       ),
     );
   }
@@ -95,11 +95,12 @@ class _HabitCardState extends ConsumerState<_HabitCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: ListTile(
         title: Text(widget.habit.name),
         subtitle: widget.habit.streaksEnabled && _streak?.currentStreak != null
-            ? Text('Current streak: ${_streak!.currentStreak} day(s)')
+            ? Text(l10n.habitsCurrentStreak(_streak!.currentStreak.toString()))
             : null,
         trailing: IconButton(
           icon: Icon(

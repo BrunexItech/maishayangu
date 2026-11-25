@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/finance_providers.dart';
@@ -8,18 +9,26 @@ import 'data/finance_repository.dart';
 
 /// §5.5 budgets, §5.7 savings goals, §5.8 debts — grouped into one screen
 /// with tabs to keep navigation simple; each tab is a real, independently
-/// wired list + add flow against the backend.
+/// wired list + add flow against the backend. Lender-type and account-type
+/// dropdown options are brand names / short codes (Fuliza, M-Shwari, SACCO
+/// loan...) shown as-is rather than through the localization system, same
+/// treatment as account types in add_account_screen.dart.
 class BudgetsSavingsDebtsScreen extends StatelessWidget {
   const BudgetsSavingsDebtsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return DefaultTabController(
       length: 3,
       child: Scaffold(
         appBar: AppBar(
-          title: const Text('Budgets, savings & debts'),
-          bottom: const TabBar(tabs: [Tab(text: 'Budgets'), Tab(text: 'Savings'), Tab(text: 'Debts')]),
+          title: Text(l10n.financeBudgetsSavingsDebts),
+          bottom: TabBar(tabs: [
+            Tab(text: l10n.financeTabBudgets),
+            Tab(text: l10n.financeTabSavings),
+            Tab(text: l10n.financeTabDebts),
+          ]),
         ),
         body: const TabBarView(children: [_BudgetsTab(), _SavingsTab(), _DebtsTab()]),
       ),
@@ -31,6 +40,7 @@ class _BudgetsTab extends ConsumerWidget {
   const _BudgetsTab();
 
   Future<void> _addBudget(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final categoriesAsync = ref.read(categoriesProvider);
     final categories = await categoriesAsync.when(
       data: (value) async => value,
@@ -48,32 +58,32 @@ class _BudgetsTab extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('New budget'),
+          title: Text(l10n.financeNewBudget),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
                 initialValue: categoryId,
-                decoration: const InputDecoration(labelText: 'Category'),
+                decoration: InputDecoration(labelText: l10n.financeCategory),
                 items: expenseCategories.map((c) => DropdownMenuItem(value: c.id, child: Text(c.name))).toList(),
                 onChanged: (value) => setState(() => categoryId = value!),
               ),
               DropdownButtonFormField<String>(
                 initialValue: periodType,
-                decoration: const InputDecoration(labelText: 'Period'),
-                items: const [
-                  DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                  DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
-                  DropdownMenuItem(value: 'pay_cycle', child: Text('Pay-cycle')),
+                decoration: InputDecoration(labelText: l10n.financePeriod),
+                items: [
+                  DropdownMenuItem(value: 'weekly', child: Text(l10n.financePeriodWeekly)),
+                  DropdownMenuItem(value: 'monthly', child: Text(l10n.financePeriodMonthly)),
+                  DropdownMenuItem(value: 'pay_cycle', child: Text(l10n.financePeriodPayCycle)),
                 ],
                 onChanged: (value) => setState(() => periodType = value!),
               ),
-              AmountInput(controller: amountController, label: 'Budget amount'),
+              AmountInput(controller: amountController, label: l10n.financeBudgetAmount),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
           ],
         ),
       ),
@@ -92,6 +102,7 @@ class _BudgetsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final budgetsAsync = ref.watch(budgetsProvider);
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -101,10 +112,7 @@ class _BudgetsTab extends ConsumerWidget {
       body: budgetsAsync.when(
         data: (budgets) {
           if (budgets.isEmpty) {
-            return const EmptyState(
-              icon: Icons.pie_chart_outline,
-              message: 'No budgets yet. Budgets are estimates based on recorded data, not hard limits.',
-            );
+            return EmptyState(icon: Icons.pie_chart_outline, message: l10n.financeNoBudgetsYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -118,7 +126,7 @@ class _BudgetsTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load budgets.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadBudgets)),
       ),
     );
   }
@@ -128,22 +136,23 @@ class _SavingsTab extends ConsumerWidget {
   const _SavingsTab();
 
   Future<void> _addSavingsGoal(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final titleController = TextEditingController();
     final targetController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New savings goal'),
+        title: Text(l10n.financeNewSavingsGoal),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            TextField(controller: titleController, decoration: const InputDecoration(labelText: 'Title')),
-            AmountInput(controller: targetController, label: 'Target'),
+            TextField(controller: titleController, decoration: InputDecoration(labelText: l10n.financeGoalTitle)),
+            AmountInput(controller: targetController, label: l10n.financeTarget),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
         ],
       ),
     );
@@ -157,6 +166,7 @@ class _SavingsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final goalsAsync = ref.watch(savingsGoalsProvider);
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -166,7 +176,7 @@ class _SavingsTab extends ConsumerWidget {
       body: goalsAsync.when(
         data: (goals) {
           if (goals.isEmpty) {
-            return const EmptyState(icon: Icons.savings_outlined, message: 'No savings goals yet.');
+            return EmptyState(icon: Icons.savings_outlined, message: l10n.financeNoSavingsGoalsYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -183,7 +193,7 @@ class _SavingsTab extends ConsumerWidget {
                       Text(goal.title, style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: AppSpacing.xs),
                       LinearProgressIndicator(value: fraction),
-                      Text('${formatMinorAsKsh(goal.currentMinor)} of ${formatMinorAsKsh(goal.targetMinor)}'),
+                      Text(l10n.financeOf(formatMinorAsKsh(goal.currentMinor), formatMinorAsKsh(goal.targetMinor))),
                     ],
                   ),
                 ),
@@ -192,7 +202,7 @@ class _SavingsTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load savings goals.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadSavingsGoals)),
       ),
     );
   }
@@ -202,6 +212,7 @@ class _DebtsTab extends ConsumerWidget {
   const _DebtsTab();
 
   Future<void> _addDebt(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final nameController = TextEditingController();
     final balanceController = TextEditingController();
     final minPaymentController = TextEditingController();
@@ -211,14 +222,14 @@ class _DebtsTab extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('New debt'),
+          title: Text(l10n.financeNewDebt),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              TextField(controller: nameController, decoration: const InputDecoration(labelText: 'Name')),
+              TextField(controller: nameController, decoration: InputDecoration(labelText: l10n.financeName)),
               DropdownButtonFormField<String>(
                 initialValue: lenderType,
-                decoration: const InputDecoration(labelText: 'Lender type'),
+                decoration: InputDecoration(labelText: l10n.financeLenderType),
                 items: const [
                   DropdownMenuItem(value: 'Fuliza', child: Text('Fuliza')),
                   DropdownMenuItem(value: 'M-Shwari', child: Text('M-Shwari')),
@@ -231,13 +242,13 @@ class _DebtsTab extends ConsumerWidget {
                 ],
                 onChanged: (value) => setState(() => lenderType = value!),
               ),
-              AmountInput(controller: balanceController, label: 'Current balance'),
-              AmountInput(controller: minPaymentController, label: 'Minimum payment (optional)'),
+              AmountInput(controller: balanceController, label: l10n.financeCurrentBalance),
+              AmountInput(controller: minPaymentController, label: l10n.financeMinimumPaymentOptional),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
           ],
         ),
       ),
@@ -259,6 +270,7 @@ class _DebtsTab extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final debtsAsync = ref.watch(debtsProvider);
     return Scaffold(
       floatingActionButton: FloatingActionButton(
@@ -268,10 +280,7 @@ class _DebtsTab extends ConsumerWidget {
       body: debtsAsync.when(
         data: (debts) {
           if (debts.isEmpty) {
-            return const EmptyState(
-              icon: Icons.credit_card_outlined,
-              message: 'No debts tracked yet — this covers mobile loans, SACCO loans and money owed to friends and family.',
-            );
+            return EmptyState(icon: Icons.credit_card_outlined, message: l10n.financeNoDebtsYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -279,14 +288,14 @@ class _DebtsTab extends ConsumerWidget {
             itemBuilder: (context, index) => Card(
               child: ListTile(
                 title: Text(debts[index].name),
-                subtitle: Text(debts[index].direction == 'owed_by_user' ? 'You owe' : 'Owed to you'),
+                subtitle: Text(debts[index].direction == 'owed_by_user' ? l10n.financeYouOwe : l10n.financeOwedToYou),
                 trailing: Text(formatMinorAsKsh(debts[index].currentBalanceMinor)),
               ),
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load debts.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadDebts)),
       ),
     );
   }

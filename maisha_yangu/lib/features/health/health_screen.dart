@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import '../../app/shared_widgets/measurement_result_dialog.dart';
 import 'data/health_providers.dart';
@@ -13,30 +14,31 @@ class HealthScreen extends ConsumerWidget {
   const HealthScreen({super.key});
 
   Future<void> _addBp(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final systolicController = TextEditingController();
     final diastolicController = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add blood pressure'),
+        title: Text(l10n.healthAddBp),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             TextField(
               controller: systolicController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Systolic (top number)'),
+              decoration: InputDecoration(labelText: l10n.healthSystolic),
             ),
             TextField(
               controller: diastolicController,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Diastolic (bottom number)'),
+              decoration: InputDecoration(labelText: l10n.healthDiastolic),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
         ],
       ),
     );
@@ -57,37 +59,38 @@ class HealthScreen extends ConsumerWidget {
   }
 
   Future<void> _addGlucose(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final valueController = TextEditingController();
     var glucoseContext = 'fasting';
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) => AlertDialog(
-          title: const Text('Add blood glucose'),
+          title: Text(l10n.healthAddGlucose),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
                 controller: valueController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                decoration: const InputDecoration(labelText: 'mmol/L'),
+                decoration: InputDecoration(labelText: l10n.healthMmolPerL),
               ),
               DropdownButtonFormField<String>(
                 initialValue: glucoseContext,
-                items: const [
-                  DropdownMenuItem(value: 'fasting', child: Text('Fasting')),
-                  DropdownMenuItem(value: 'before_meal', child: Text('Before a meal')),
-                  DropdownMenuItem(value: 'after_meal', child: Text('After a meal')),
-                  DropdownMenuItem(value: 'random', child: Text('Random')),
-                  DropdownMenuItem(value: 'bedtime', child: Text('Bedtime')),
+                items: [
+                  DropdownMenuItem(value: 'fasting', child: Text(l10n.healthContextFasting)),
+                  DropdownMenuItem(value: 'before_meal', child: Text(l10n.healthContextBeforeMeal)),
+                  DropdownMenuItem(value: 'after_meal', child: Text(l10n.healthContextAfterMeal)),
+                  DropdownMenuItem(value: 'random', child: Text(l10n.healthContextRandom)),
+                  DropdownMenuItem(value: 'bedtime', child: Text(l10n.healthContextBedtime)),
                 ],
                 onChanged: (value) => setState(() => glucoseContext = value!),
               ),
             ],
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
           ],
         ),
       ),
@@ -108,19 +111,20 @@ class HealthScreen extends ConsumerWidget {
   }
 
   Future<void> _addWeight(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Add weight'),
+        title: Text(l10n.healthAddWeight),
         content: TextField(
           controller: controller,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(labelText: 'kg'),
+          decoration: InputDecoration(labelText: l10n.healthKg),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('Save')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
         ],
       ),
     );
@@ -131,16 +135,17 @@ class HealthScreen extends ConsumerWidget {
     await ref.read(healthRepositoryProvider).recordWeight(kg: value, measuredAt: DateTime.now());
     ref.invalidate(measurementsProvider);
     if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Saved.')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.commonSaved)));
     }
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final measurementsAsync = ref.watch(measurementsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Afya Binafsi')),
+      appBar: AppBar(title: Text(l10n.healthTitle)),
       floatingActionButton: PopupMenuButton<String>(
         icon: const Icon(Icons.add),
         onSelected: (value) {
@@ -148,19 +153,16 @@ class HealthScreen extends ConsumerWidget {
           if (value == 'glucose') _addGlucose(context, ref);
           if (value == 'weight') _addWeight(context, ref);
         },
-        itemBuilder: (context) => const [
-          PopupMenuItem(value: 'bp', child: Text('Blood pressure')),
-          PopupMenuItem(value: 'glucose', child: Text('Blood glucose')),
-          PopupMenuItem(value: 'weight', child: Text('Weight')),
+        itemBuilder: (context) => [
+          PopupMenuItem(value: 'bp', child: Text(l10n.healthBloodPressure)),
+          PopupMenuItem(value: 'glucose', child: Text(l10n.healthBloodGlucose)),
+          PopupMenuItem(value: 'weight', child: Text(l10n.healthWeight)),
         ],
       ),
       body: measurementsAsync.when(
         data: (measurements) {
           if (measurements.isEmpty) {
-            return const EmptyState(
-              icon: Icons.monitor_heart_outlined,
-              message: 'No readings yet. This is a personal notebook, not a diagnosis tool.',
-            );
+            return EmptyState(icon: Icons.monitor_heart_outlined, message: l10n.healthNoReadingsYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -169,7 +171,7 @@ class HealthScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load readings. Please try again.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.healthCouldNotLoad)),
       ),
     );
   }

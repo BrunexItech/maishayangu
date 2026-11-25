@@ -2,11 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import 'data/finance_providers.dart';
 
 const _accountTypes = ['cash', 'bank', 'mpesa', 'airtel', 'savings', 'sacco', 'chama', 'other'];
 
-/// §5.4: user-created accounts/wallets.
+/// §5.4: user-created accounts/wallets. Account type codes (cash, mpesa,
+/// ...) are shown as-is rather than through the localization system — they
+/// are short, widely recognised identifiers rather than prose, same
+/// treatment as the unit symbols in health_screen.dart.
 class AddAccountScreen extends ConsumerStatefulWidget {
   const AddAccountScreen({super.key});
 
@@ -27,8 +31,9 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
   }
 
   Future<void> _submit() async {
+    final l10n = AppLocalizations.of(context);
     if (_nameController.text.trim().isEmpty) {
-      setState(() => _errorMessage = 'Give this account a name.');
+      setState(() => _errorMessage = l10n.financeAccountNamePrompt);
       return;
     }
     setState(() {
@@ -40,7 +45,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
       ref.invalidate(accountsProvider);
       if (mounted) context.pop();
     } catch (e) {
-      setState(() => _errorMessage = 'Could not save this account. Please try again.');
+      setState(() => _errorMessage = l10n.financeCouldNotSaveAccount);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -48,18 +53,19 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Add account')),
+      appBar: AppBar(title: Text(l10n.financeAddAccountTitle)),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'Account name')),
+            TextField(controller: _nameController, decoration: InputDecoration(labelText: l10n.financeAccountName)),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<String>(
               initialValue: _type,
-              decoration: const InputDecoration(labelText: 'Type'),
+              decoration: InputDecoration(labelText: l10n.financeAccountType),
               items: _accountTypes.map((t) => DropdownMenuItem(value: t, child: Text(t))).toList(),
               onChanged: (value) => setState(() => _type = value!),
             ),
@@ -72,7 +78,7 @@ class _AddAccountScreenState extends ConsumerState<AddAccountScreen> {
               onPressed: _isSubmitting ? null : _submit,
               child: _isSubmitting
                   ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Text('Save'),
+                  : Text(l10n.commonSave),
             ),
           ],
         ),

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import 'data/finance_providers.dart';
 import 'domain/mpesa_parser.dart';
@@ -42,9 +43,10 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
   }
 
   Future<void> _confirmAndSave() async {
+    final l10n = AppLocalizations.of(context);
     final parsed = _parsed!;
     if (_accountId == null) {
-      setState(() => _saveError = 'Choose which account this was on.');
+      setState(() => _saveError = l10n.financeChooseAccountForThis);
       return;
     }
     setState(() {
@@ -69,7 +71,7 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
               direction: 'fee',
               amountMinor: parsed.costMinor!,
               occurredAt: parsed.occurredAt ?? DateTime.now(),
-              notes: 'M-Pesa transaction cost',
+              notes: l10n.financeMpesaTransactionCost,
               source: 'paste',
             );
       }
@@ -77,9 +79,8 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
       if (mounted) context.pop();
     } on Exception catch (e) {
       final message = e.toString();
-      setState(() => _saveError = message.contains('already been imported')
-          ? 'This transaction has already been imported.'
-          : 'Could not save this entry. Please try again.');
+      setState(() => _saveError =
+          message.contains('already been imported') ? l10n.financeAlreadyImported : l10n.financeCouldNotSaveEntry);
     } finally {
       if (mounted) setState(() => _isSubmitting = false);
     }
@@ -87,10 +88,11 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final accountsAsync = ref.watch(accountsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Paste M-Pesa message')),
+      appBar: AppBar(title: Text(l10n.financePasteMpesaTitle)),
       body: Padding(
         padding: const EdgeInsets.all(AppSpacing.lg),
         child: ListView(
@@ -98,13 +100,13 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
             TextField(
               controller: _textController,
               maxLines: 4,
-              decoration: const InputDecoration(
-                labelText: 'Paste the M-Pesa confirmation text',
-                border: OutlineInputBorder(),
+              decoration: InputDecoration(
+                labelText: l10n.financePasteMpesaHint,
+                border: const OutlineInputBorder(),
               ),
             ),
             const SizedBox(height: AppSpacing.md),
-            ElevatedButton(onPressed: _parse, child: const Text('Read message')),
+            ElevatedButton(onPressed: _parse, child: Text(l10n.financeReadMessage)),
             if (_parseError != null) ...[
               const SizedBox(height: AppSpacing.md),
               Text(_parseError!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
@@ -117,28 +119,28 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Preview — check before saving', style: Theme.of(context).textTheme.titleMedium),
+                      Text(l10n.financePreviewTitle, style: Theme.of(context).textTheme.titleMedium),
                       const SizedBox(height: AppSpacing.sm),
-                      Text('Amount: ${formatMinorAsKsh(_parsed!.amountMinor)}'),
-                      Text('Type: ${_parsed!.kind.name}'),
-                      if (_parsed!.counterparty != null) Text('With: ${_parsed!.counterparty}'),
+                      Text(l10n.financePreviewAmount(formatMinorAsKsh(_parsed!.amountMinor))),
+                      Text(l10n.financePreviewType(_parsed!.kind.name)),
+                      if (_parsed!.counterparty != null) Text(l10n.financePreviewWith(_parsed!.counterparty!)),
                       if (_parsed!.costMinor != null && _parsed!.costMinor! > 0)
-                        Text('Fee: ${formatMinorAsKsh(_parsed!.costMinor!)} (recorded separately)'),
-                      Text('Code: ${_parsed!.transactionCode}'),
+                        Text(l10n.financePreviewFee(formatMinorAsKsh(_parsed!.costMinor!))),
+                      Text(l10n.financePreviewCode(_parsed!.transactionCode)),
                       const SizedBox(height: AppSpacing.md),
                       accountsAsync.when(
                         data: (accounts) {
-                          if (accounts.isEmpty) return const Text('Add an account first.');
+                          if (accounts.isEmpty) return Text(l10n.financeAddAccountShort);
                           _accountId ??= accounts.first.id;
                           return DropdownButtonFormField<String>(
                             initialValue: _accountId,
-                            decoration: const InputDecoration(labelText: 'Which account was this on?'),
+                            decoration: InputDecoration(labelText: l10n.financeWhichAccount),
                             items: accounts.map((a) => DropdownMenuItem(value: a.id, child: Text(a.name))).toList(),
                             onChanged: (value) => setState(() => _accountId = value),
                           );
                         },
                         loading: () => const LinearProgressIndicator(),
-                        error: (error, stackTrace) => const Text('Could not load accounts.'),
+                        error: (error, stackTrace) => Text(l10n.financeCouldNotLoadAccountsShort),
                       ),
                       if (_saveError != null) ...[
                         const SizedBox(height: AppSpacing.sm),
@@ -149,7 +151,7 @@ class _MpesaPasteScreenState extends ConsumerState<MpesaPasteScreen> {
                         onPressed: _isSubmitting ? null : _confirmAndSave,
                         child: _isSubmitting
                             ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                            : const Text('Looks right — save'),
+                            : Text(l10n.financeLooksRightSave),
                       ),
                     ],
                   ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/goals_providers.dart';
 import 'data/goals_repository.dart';
@@ -11,15 +12,16 @@ class GoalsScreen extends ConsumerWidget {
   const GoalsScreen({super.key});
 
   Future<void> _showAddGoalDialog(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New goal'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Title')),
+        title: Text(l10n.goalsNewGoal),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: l10n.goalsTitleField)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: Text(l10n.commonAdd)),
         ],
       ),
     );
@@ -31,10 +33,11 @@ class GoalsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final goalsAsync = ref.watch(goalsListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Malengo · Goals')),
+      appBar: AppBar(title: Text(l10n.goalsTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _showAddGoalDialog(context, ref),
         child: const Icon(Icons.add),
@@ -42,7 +45,7 @@ class GoalsScreen extends ConsumerWidget {
       body: goalsAsync.when(
         data: (goals) {
           if (goals.isEmpty) {
-            return const EmptyState(icon: Icons.flag_outlined, message: 'No goals yet. Add one to start tracking.');
+            return EmptyState(icon: Icons.flag_outlined, message: l10n.goalsNoneYet);
           }
           return ListView.builder(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -51,7 +54,7 @@ class GoalsScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load goals. Please try again.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.goalsCouldNotLoad)),
       ),
     );
   }
@@ -88,15 +91,16 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
   }
 
   Future<void> _addMilestone() async {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New milestone'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Title')),
+        title: Text(l10n.goalsNewMilestone),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: l10n.goalsTitleField)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: Text(l10n.commonAdd)),
         ],
       ),
     );
@@ -108,6 +112,7 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -119,7 +124,7 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
               const SizedBox(height: AppSpacing.sm),
               LinearProgressIndicator(value: _progress!.fraction),
               Text(
-                '${(_progress!.fraction * 100).round()}% — via ${_progress!.method}',
+                l10n.goalsProgressVia((_progress!.fraction * 100).round().toString(), _progress!.method),
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
@@ -134,7 +139,7 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
                           await _refresh();
                         },
                 )),
-            TextButton.icon(onPressed: _addMilestone, icon: const Icon(Icons.add), label: const Text('Add milestone')),
+            TextButton.icon(onPressed: _addMilestone, icon: const Icon(Icons.add), label: Text(l10n.goalsAddMilestone)),
           ],
         ),
       ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/tasks_providers.dart';
 
@@ -9,15 +10,16 @@ class PlannerScreen extends ConsumerWidget {
   const PlannerScreen({super.key});
 
   Future<void> _addTask(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
     final title = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New task'),
-        content: TextField(controller: controller, decoration: const InputDecoration(labelText: 'Title')),
+        title: Text(l10n.plannerNewTask),
+        content: TextField(controller: controller, decoration: InputDecoration(labelText: l10n.plannerTitleField)),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: const Text('Add')),
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: Text(l10n.commonAdd)),
         ],
       ),
     );
@@ -29,10 +31,11 @@ class PlannerScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final tasksAsync = ref.watch(tasksListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Ratiba · Planner')),
+      appBar: AppBar(title: Text(l10n.plannerTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _addTask(context, ref),
         child: const Icon(Icons.add),
@@ -42,7 +45,7 @@ class PlannerScreen extends ConsumerWidget {
           final open = tasks.where((t) => t.status == 'open').toList();
           final completed = tasks.where((t) => t.status == 'completed').toList();
           if (tasks.isEmpty) {
-            return const EmptyState(icon: Icons.task_alt_outlined, message: 'No tasks yet. Add one to get started.');
+            return EmptyState(icon: Icons.task_alt_outlined, message: l10n.plannerNoneYet);
           }
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -59,7 +62,7 @@ class PlannerScreen extends ConsumerWidget {
                   )),
               if (completed.isNotEmpty) ...[
                 const Divider(),
-                Text('Completed', style: Theme.of(context).textTheme.titleSmall),
+                Text(l10n.plannerCompleted, style: Theme.of(context).textTheme.titleSmall),
                 ...completed.map((task) => ListTile(
                       title: Text(task.title, style: const TextStyle(decoration: TextDecoration.lineThrough)),
                     )),
@@ -68,7 +71,7 @@ class PlannerScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load tasks. Please try again.')),
+        error: (error, stackTrace) => Center(child: Text(l10n.plannerCouldNotLoad)),
       ),
     );
   }

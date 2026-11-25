@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/finance_providers.dart';
@@ -14,11 +15,12 @@ class FinanceOverviewScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
     final accountsAsync = ref.watch(accountsProvider);
     final transactionsAsync = ref.watch(transactionsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pesa Yangu')),
+      appBar: AppBar(title: Text(l10n.financeTitle)),
       floatingActionButton: FloatingActionButton(
         onPressed: () => context.push('/finance/transactions/add'),
         child: const Icon(Icons.add),
@@ -34,22 +36,19 @@ class FinanceOverviewScreen extends ConsumerWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('Accounts', style: Theme.of(context).textTheme.titleMedium),
+                Text(l10n.financeAccountsSection, style: Theme.of(context).textTheme.titleMedium),
                 TextButton(
                   onPressed: () => context.push('/finance/accounts/add'),
-                  child: const Text('Add account'),
+                  child: Text(l10n.financeAddAccount),
                 ),
               ],
             ),
             accountsAsync.when(
               data: (accounts) {
                 if (accounts.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                    child: EmptyState(
-                      icon: Icons.account_balance_wallet_outlined,
-                      message: 'No accounts yet. Add your M-Pesa, bank or cash account to start tracking.',
-                    ),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: EmptyState(icon: Icons.account_balance_wallet_outlined, message: l10n.financeNoAccountsYet),
                   );
                 }
                 return Column(
@@ -59,30 +58,30 @@ class FinanceOverviewScreen extends ConsumerWidget {
                 );
               },
               loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.md), child: LinearProgressIndicator()),
-              error: (error, stackTrace) => const Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Text('Could not load accounts. Pull down to try again.'),
+              error: (error, stackTrace) => Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(l10n.financeCouldNotLoadAccounts),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             TextButton.icon(
               onPressed: () => context.push('/finance/mpesa-paste'),
               icon: const Icon(Icons.sms_outlined),
-              label: const Text('Paste an M-Pesa message'),
+              label: Text(l10n.financePasteMpesa),
             ),
             TextButton.icon(
               onPressed: () => context.push('/finance/budgets-savings-debts'),
               icon: const Icon(Icons.pie_chart_outline),
-              label: const Text('Budgets, savings & debts'),
+              label: Text(l10n.financeBudgetsSavingsDebts),
             ),
             const SizedBox(height: AppSpacing.md),
-            Text('Recent transactions', style: Theme.of(context).textTheme.titleMedium),
+            Text(l10n.financeRecentTransactions, style: Theme.of(context).textTheme.titleMedium),
             transactionsAsync.when(
               data: (transactions) {
                 if (transactions.isEmpty) {
-                  return const Padding(
-                    padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
-                    child: EmptyState(icon: Icons.receipt_long_outlined, message: 'Nothing logged here yet.'),
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                    child: EmptyState(icon: Icons.receipt_long_outlined, message: l10n.financeNoTransactionsYet),
                   );
                 }
                 return Column(
@@ -99,9 +98,9 @@ class FinanceOverviewScreen extends ConsumerWidget {
                 );
               },
               loading: () => const Padding(padding: EdgeInsets.all(AppSpacing.md), child: LinearProgressIndicator()),
-              error: (error, stackTrace) => const Padding(
-                padding: EdgeInsets.all(AppSpacing.md),
-                child: Text('Could not load transactions. Pull down to try again.'),
+              error: (error, stackTrace) => Padding(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                child: Text(l10n.financeCouldNotLoadTransactions),
               ),
             ),
           ],

@@ -14,11 +14,12 @@ class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
   Future<void> _showExportSummary(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     showDialog<void>(
       context: context,
-      builder: (context) => const AlertDialog(
-        title: Text('Preparing your data'),
-        content: SizedBox(height: 60, child: Center(child: CircularProgressIndicator())),
+      builder: (context) => AlertDialog(
+        title: Text(l10n.profilePreparingData),
+        content: const SizedBox(height: 60, child: Center(child: CircularProgressIndicator())),
       ),
     );
     final summary = await ref.read(privacyRepositoryProvider).exportSummary();
@@ -28,36 +29,34 @@ class ProfileScreen extends ConsumerWidget {
     await showDialog<void>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Your data'),
+        title: Text(l10n.profileYourData),
         content: SingleChildScrollView(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: nonEmpty.isEmpty
-                ? [const Text('Nothing recorded yet.')]
-                : nonEmpty.map((e) => Text('${e.key}: ${e.value} record(s)')).toList(),
+                ? [Text(l10n.profileNothingRecorded)]
+                : nonEmpty.map((e) => Text(l10n.profileRecordCount(e.key, e.value.toString()))).toList(),
           ),
         ),
-        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Close'))],
+        actions: [FilledButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose))],
       ),
     );
   }
 
   Future<void> _confirmDeleteAccount(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Delete your account?'),
-        content: const Text(
-          'This permanently deletes your account and everything in it — finances, health readings, '
-          'habits, goals and all logged data. This cannot be undone.',
-        ),
+        title: Text(l10n.profileDeleteConfirmTitle),
+        content: Text(l10n.profileDeleteConfirmBody),
         actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.statusNegative),
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete everything'),
+            child: Text(l10n.profileDeleteEverything),
           ),
         ],
       ),
@@ -87,7 +86,7 @@ class ProfileScreen extends ConsumerWidget {
           Text(l10n.navProfile, style: Theme.of(context).textTheme.headlineSmall),
           const SizedBox(height: AppSpacing.md),
           ListTile(
-            title: const Text('Language'),
+            title: Text(l10n.profileLanguageLabel),
             subtitle: Text(locale.languageCode == 'sw' ? 'Kiswahili' : 'English'),
             trailing: const Icon(Icons.chevron_right),
             onTap: () {
@@ -102,10 +101,10 @@ class ProfileScreen extends ConsumerWidget {
             onChanged: (value) => ref.read(discreetModeProvider.notifier).state = value,
           ),
           const Divider(height: AppSpacing.lg),
-          Text('Privacy', style: Theme.of(context).textTheme.titleMedium),
+          Text(l10n.profilePrivacySection, style: Theme.of(context).textTheme.titleMedium),
           SwitchListTile(
-            title: const Text('Let Maisha AI read my data'),
-            subtitle: const Text('Off by default. Revoking this stops future access immediately (§12.1).'),
+            title: Text(l10n.profileAiAccess),
+            subtitle: Text(l10n.profileAiAccessDescription),
             value: aiConsentGranted,
             onChanged: (value) async {
               final repo = ref.read(privacyRepositoryProvider);
@@ -119,13 +118,13 @@ class ProfileScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: const Icon(Icons.download_outlined),
-            title: const Text('Download my data'),
+            title: Text(l10n.profileDownloadData),
             onTap: () => _showExportSummary(context, ref),
           ),
           const Divider(height: AppSpacing.lg),
           ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Sign out'),
+            title: Text(l10n.profileSignOut),
             onTap: () async {
               await ref.read(authRepositoryProvider).signOut();
               if (context.mounted) context.go('/onboarding/language');
@@ -133,7 +132,7 @@ class ProfileScreen extends ConsumerWidget {
           ),
           ListTile(
             leading: Icon(Icons.delete_forever_outlined, color: Theme.of(context).colorScheme.error),
-            title: Text('Delete my account', style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            title: Text(l10n.profileDeleteAccount, style: TextStyle(color: Theme.of(context).colorScheme.error)),
             onTap: () => _confirmDeleteAccount(context, ref),
           ),
         ],
