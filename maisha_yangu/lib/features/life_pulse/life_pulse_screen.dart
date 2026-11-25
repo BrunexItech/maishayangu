@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
+import '../../app/shared_widgets/amount_input.dart';
 import 'data/life_pulse_providers.dart';
 import 'data/life_pulse_repository.dart';
 
@@ -69,6 +70,8 @@ class LifePulseScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final lifePulseAsync = ref.watch(lifePulseProvider);
     final visible = ref.watch(visibleLifePulseIndicatorsProvider);
+    final insightAsync = ref.watch(sleepSpendingInsightProvider);
+    final insightDismissed = ref.watch(sleepSpendingInsightDismissedProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -81,6 +84,18 @@ class LifePulseScreen extends ConsumerWidget {
           children: [
             Text(l10n.lifePulseIntro, style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: AppSpacing.md),
+            if (!insightDismissed)
+              insightAsync.when(
+                data: (insight) => insight.hasPattern
+                    ? _SleepSpendingInsightCard(
+                        insight: insight,
+                        l10n: l10n,
+                        onDismiss: () => ref.read(sleepSpendingInsightDismissedProvider.notifier).state = true,
+                      )
+                    : const SizedBox.shrink(),
+                loading: () => const SizedBox.shrink(),
+                error: (error, stackTrace) => const SizedBox.shrink(),
+              ),
             if (visible.contains('financeTrackingConsistency'))
               _PercentCard(title: l10n.lifePulseFinanceTitle, icon: Icons.account_balance_wallet_outlined, indicator: data.financeTrackingConsistency, l10n: l10n),
             if (visible.contains('healthLoggingConsistency'))
@@ -223,6 +238,72 @@ class _ReflectionCard extends StatelessWidget {
       title: l10n.lifePulseReflectionTitle,
       icon: Icons.self_improvement_outlined,
       body: Text(l10n.lifePulseReflectionExplain(indicator.count)),
+    );
+  }
+}
+
+/// §12.3: shown only when [SleepSpendingInsight.hasPattern] is true — the
+/// backend already enforces the minimum-data gate and the notable-
+/// difference threshold, so this widget's only job is rendering the
+/// co-occurrence framing, the date range, and the dismiss control.
+class _SleepSpendingInsightCard extends StatefulWidget {
+  const _SleepSpendingInsightCard({required this.insight, required this.l10n, required this.onDismiss});
+  final SleepSpendingInsight insight;
+  final AppLocalizations l10n;
+  final VoidCallback onDismiss;
+
+  @override
+  State<_SleepSpendingInsightCard> createState() => _SleepSpendingInsightCardState();
+}
+
+class _SleepSpendingInsightCardState extends State<_SleepSpendingInsightCard> {
+  bool _showWhy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = widget.l10n;
+    final insight = widget.insight;
+    return Card(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      color: Theme.of(context).colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.auto_graph),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(child: Text(l10n.lifePulseInsightTitle, style: Theme.of(context).textTheme.titleMedium)),
+                IconButton(icon: const Icon(Icons.close), tooltip: l10n.lifePulseInsightDismiss, onPressed: widget.onDismiss),
+              ],
+            ),
+            Text(
+              l10n.lifePulseInsightSleepSpending(
+                formatMinorAsKsh(insight.shortSleepAvgMinor!),
+                insight.percentHigher!,
+                formatMinorAsKsh(insight.normalSleepAvgMinor!),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(l10n.lifePulseInsightCoOccurrenceNote, style: Theme.of(context).textTheme.labelSmall),
+            TextButton(
+              onPressed: () => setState(() => _showWhy = !_showWhy),
+              child: Text(l10n.lifePulseInsightWhy),
+            ),
+            if (_showWhy)
+              Text(
+                l10n.lifePulseInsightDateRange(
+                  insight.pairedDays,
+                  '${insight.earliestDate!.day}/${insight.earliestDate!.month}/${insight.earliestDate!.year}',
+                  '${insight.latestDate!.day}/${insight.latestDate!.month}/${insight.latestDate!.year}',
+                ),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

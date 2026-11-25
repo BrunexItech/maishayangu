@@ -112,6 +112,43 @@ class ReflectionFrequencyIndicator {
       );
 }
 
+/// §12.3: "Insights show co-occurrence, never causation." [hasPattern]
+/// false means either there wasn't enough data or no notable difference
+/// was found — the UI treats both the same way (show nothing), since the
+/// spec draws no distinction between them for display purposes.
+class SleepSpendingInsight {
+  SleepSpendingInsight({
+    required this.hasEnoughData,
+    required this.hasPattern,
+    required this.pairedDays,
+    this.shortSleepAvgMinor,
+    this.normalSleepAvgMinor,
+    this.percentHigher,
+    this.earliestDate,
+    this.latestDate,
+  });
+
+  final bool hasEnoughData;
+  final bool hasPattern;
+  final int pairedDays;
+  final int? shortSleepAvgMinor;
+  final int? normalSleepAvgMinor;
+  final int? percentHigher;
+  final DateTime? earliestDate;
+  final DateTime? latestDate;
+
+  factory SleepSpendingInsight.fromJson(Map<String, dynamic> json) => SleepSpendingInsight(
+        hasEnoughData: json['hasEnoughData'] as bool,
+        hasPattern: json['hasPattern'] as bool,
+        pairedDays: json['pairedDays'] as int,
+        shortSleepAvgMinor: json['shortSleepAvgMinor'] as int?,
+        normalSleepAvgMinor: json['normalSleepAvgMinor'] as int?,
+        percentHigher: json['percentHigher'] as int?,
+        earliestDate: json['earliestDate'] == null ? null : DateTime.parse(json['earliestDate'] as String),
+        latestDate: json['latestDate'] == null ? null : DateTime.parse(json['latestDate'] as String),
+      );
+}
+
 class LifePulseRepository {
   LifePulseRepository(this._apiClient);
   final ApiClient _apiClient;
@@ -119,5 +156,10 @@ class LifePulseRepository {
   Future<LifePulseIndicators> getLifePulse() async {
     final response = await _apiClient.dio.get<Map<String, dynamic>>('/insights/life-pulse');
     return LifePulseIndicators.fromJson(response.data!);
+  }
+
+  Future<SleepSpendingInsight> getSleepVsSpendingInsight() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>('/insights/cross-module/sleep-vs-spending');
+    return SleepSpendingInsight.fromJson(response.data!);
   }
 }
