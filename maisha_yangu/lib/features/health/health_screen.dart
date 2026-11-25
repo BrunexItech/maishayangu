@@ -154,6 +154,11 @@ class HealthScreen extends ConsumerWidget {
             tooltip: l10n.medicationTitle,
             onPressed: () => context.push('/medication'),
           ),
+          IconButton(
+            icon: const Icon(Icons.restaurant_outlined),
+            tooltip: l10n.nutritionTitle,
+            onPressed: () => context.push('/nutrition'),
+          ),
         ],
       ),
       floatingActionButton: PopupMenuButton<String>(
