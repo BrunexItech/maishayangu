@@ -1,9 +1,11 @@
 import type { FastifyInstance } from "fastify";
+import type { PoolClient } from "pg";
 import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
+import { NotFoundError } from "../../core/errors.js";
 import { hasAiAccessConsent } from "./permission_broker.js";
-import { getHabitStreakSummary, getLifePulseSummary, getSpendingSummary } from "./tools.js";
+import { extractDraftTaskTitle, getHabitStreakSummary, getLifePulseSummary, getSpendingSummary } from "./tools.js";
 import { CRISIS_RESOURCES, CRISIS_RESPONSE_MESSAGE, detectCrisisLanguage } from "./safety.js";
 
 const askSchema = z.object({ question: z.string().min(1).max(1000) });
@@ -42,6 +44,30 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       return {
         type: "consent_required",
         message: "Maisha AI can only read your data once you turn this on in your privacy settings.",
+      };
+    }
+
+    // §12.1: "create draft tasks, reminders or goals with confirmation...
+    // Write actions return an ai_action_proposal the user must confirm in
+    // the UI." Checked before the read-only intents below — a message
+    // asking to create something is never silently answered as if it were
+    // a question instead.
+    const draftTaskTitle = extractDraftTaskTitle(question);
+    if (draftTaskTitle) {
+      const proposal = await withUserTransaction(req.userId!, async (client) => {
+        const conversationId = await findOrCreateConversation(client, req.userId!);
+        const { rows } = await client.query<{ id: string; proposal_type: string; payload_json: { title: string } }>(
+          `insert into ai_action_proposals (conversation_id, proposal_type, payload_json)
+           values ($1, 'create_task', $2) returning id, proposal_type, payload_json`,
+          [conversationId, JSON.stringify({ title: draftTaskTitle })],
+        );
+        return rows[0]!;
+      });
+      await logToolCall(req.userId!, "draft_task", ["tasks"]);
+      return {
+        type: "action_proposal",
+        message: `I can add this as a task: "${draftTaskTitle}". Would you like me to?`,
+        proposal: { id: proposal.id, proposalType: proposal.proposal_type, payload: proposal.payload_json },
       };
     }
 
@@ -97,6 +123,67 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
         "how things look overall across your data. General conversation isn't available yet.",
     };
   });
+
+  app.get("/ai/proposals", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `select p.id, p.proposal_type, p.payload_json, p.status, p.created_at
+         from ai_action_proposals p join ai_conversations c on c.id = p.conversation_id
+         where c.user_id = $1 and p.status = 'pending' order by p.created_at desc`,
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  // Confirming is the only path that ever writes the real record — §12.1's
+  // whole point is that a proposal by itself changes nothing.
+  app.post("/ai/proposals/:id/confirm", async (req) => {
+    const { id } = req.params as { id: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query<{ id: string; proposal_type: string; payload_json: { title: string } }>(
+        `select p.id, p.proposal_type, p.payload_json from ai_action_proposals p
+         join ai_conversations c on c.id = p.conversation_id
+         where p.id = $1 and c.user_id = $2 and p.status = 'pending'`,
+        [id, req.userId],
+      );
+      const proposal = rows[0];
+      if (!proposal) throw new NotFoundError("This proposal doesn't exist or was already resolved");
+
+      if (proposal.proposal_type === "create_task") {
+        await client.query("insert into tasks (user_id, title) values ($1, $2)", [req.userId, proposal.payload_json.title]);
+      }
+      await client.query("update ai_action_proposals set status = 'confirmed' where id = $1", [id]);
+      return { status: "confirmed" };
+    });
+  });
+
+  app.post("/ai/proposals/:id/reject", async (req) => {
+    const { id } = req.params as { id: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rowCount } = await client.query(
+        `update ai_action_proposals set status = 'rejected'
+         where id = $1 and status = 'pending'
+           and conversation_id in (select id from ai_conversations where user_id = $2)`,
+        [id, req.userId],
+      );
+      if (rowCount === 0) throw new NotFoundError("This proposal doesn't exist or was already resolved");
+      return { status: "rejected" };
+    });
+  });
+}
+
+async function findOrCreateConversation(client: PoolClient, userId: string): Promise<string> {
+  const { rows } = await client.query<{ id: string }>(
+    "select id from ai_conversations where user_id = $1 order by started_at desc limit 1",
+    [userId],
+  );
+  if (rows[0]) return rows[0].id;
+  const inserted = await client.query<{ id: string }>(
+    "insert into ai_conversations (user_id) values ($1) returning id",
+    [userId],
+  );
+  return inserted.rows[0]!.id;
 }
 
 async function logToolCall(userId: string, toolName: string, dataCategoriesAccessed: string[]): Promise<void> {

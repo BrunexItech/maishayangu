@@ -12,6 +12,27 @@ import { computeLifePulse, computeSleepVsSpending } from "../insights/queries.js
  * shape doesn't change when one is: that's the point of this layer.
  */
 
+// §12.1: "create draft tasks... with confirmation." Deliberately no due-date
+// guessing here — if the user didn't say a date in a form this already
+// understands, the draft has none, rather than this tool inventing one.
+const DRAFT_TASK_TRIGGERS = [
+  /^remind me to\s+/i,
+  /^add (?:a )?task(?:\s*(?:to|that|:))?\s*/i,
+  /^create (?:a )?task(?:\s*(?:to|:))?\s*/i,
+  /^(?:add|create) (?:a )?to-?do(?:\s*:)?\s*/i,
+];
+
+export function extractDraftTaskTitle(question: string): string | null {
+  const trimmed = question.trim().replace(/[.!?]+$/, "");
+  for (const pattern of DRAFT_TASK_TRIGGERS) {
+    if (pattern.test(trimmed)) {
+      const title = trimmed.replace(pattern, "").trim();
+      return title.length > 0 ? title : null;
+    }
+  }
+  return null;
+}
+
 export interface SpendingSummaryResult {
   periodLabel: string;
   incomeMinor: number;
