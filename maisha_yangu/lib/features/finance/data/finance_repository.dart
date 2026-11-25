@@ -46,6 +46,23 @@ class Debt {
       );
 }
 
+class Bill {
+  Bill({required this.id, required this.title, this.amountMinor, required this.dueDate, required this.status});
+  final String id;
+  final String title;
+  final int? amountMinor;
+  final DateTime dueDate;
+  final String status;
+
+  factory Bill.fromJson(Map<String, dynamic> json) => Bill(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        amountMinor: json['amount_minor'] as int?,
+        dueDate: DateTime.parse(json['due_date'] as String),
+        status: json['status'] as String,
+      );
+}
+
 class TransactionCategory {
   TransactionCategory({required this.id, required this.name, required this.kind});
   final String id;
@@ -242,6 +259,32 @@ class FinanceRepository {
       'toAccountId': toAccountId,
       'amountMinor': amountMinor,
       'occurredAt': occurredAt.toIso8601String(),
+    });
+  }
+
+  // --- Bills and reminders (§5.9) -------------------------------------------
+
+  Future<List<Bill>> listBills() async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/finance/bills');
+    return response.data!.map((e) => Bill.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<Bill> createBill({required String title, int? amountMinor, required DateTime dueDate}) async {
+    final response = await _apiClient.dio.post<Map<String, dynamic>>('/finance/bills', data: {
+      'title': title,
+      if (amountMinor != null) 'amountMinor': amountMinor,
+      'dueDate': dueDate.toIso8601String(),
+    });
+    return Bill.fromJson(response.data!);
+  }
+
+  Future<void> markBillPaid(String billId) {
+    return _apiClient.dio.post<dynamic>('/finance/bills/$billId/mark-paid');
+  }
+
+  Future<void> snoozeBill(String billId, DateTime newDueDate) {
+    return _apiClient.dio.post<dynamic>('/finance/bills/$billId/snooze', data: {
+      'newDueDate': newDueDate.toIso8601String(),
     });
   }
 }

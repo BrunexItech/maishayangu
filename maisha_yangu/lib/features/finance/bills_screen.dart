@@ -1,0 +1,121 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../app/design_system/tokens.dart';
+import '../../app/localization/app_localizations.dart';
+import '../../app/shared_widgets/amount_input.dart';
+import '../../app/shared_widgets/empty_state.dart';
+import 'data/finance_providers.dart';
+import 'data/finance_repository.dart';
+
+/// §5.9: rent, KPLC, water, school fees, SHA contributions, subscriptions,
+/// loan repayments and chama dates. Recurrence generation is Phase 2 scope
+/// (recurring_rules exists in the schema but isn't wired up yet) — this
+/// covers one-off and manually re-added bills for now.
+class BillsScreen extends ConsumerWidget {
+  const BillsScreen({super.key});
+
+  Future<void> _addBill(BuildContext context, WidgetRef ref) async {
+    final l10n = AppLocalizations.of(context);
+    final titleController = TextEditingController();
+    final amountController = TextEditingController();
+    var dueDate = DateTime.now().add(const Duration(days: 7));
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setState) => AlertDialog(
+          title: Text(l10n.financeNewBill),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(controller: titleController, decoration: InputDecoration(labelText: l10n.financeBillTitle)),
+              AmountInput(controller: amountController, label: l10n.financeAmountOptional),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                title: Text(l10n.financeDueDate),
+                subtitle: Text('${dueDate.day}/${dueDate.month}/${dueDate.year}'),
+                trailing: const Icon(Icons.calendar_today_outlined),
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: dueDate,
+                    firstDate: DateTime.now(),
+                    lastDate: DateTime.now().add(const Duration(days: 365 * 2)),
+                  );
+                  if (picked != null) setState(() => dueDate = picked);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(l10n.commonSave)),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || titleController.text.trim().isEmpty) return;
+
+    await ref.read(financeRepositoryProvider).createBill(
+          title: titleController.text.trim(),
+          amountMinor: parseAmountMinor(amountController.text),
+          dueDate: dueDate,
+        );
+    ref.invalidate(billsProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final billsAsync = ref.watch(billsProvider);
+
+    return Scaffold(
+      appBar: AppBar(title: Text(l10n.financeBillsTitle)),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _addBill(context, ref),
+        child: const Icon(Icons.add),
+      ),
+      body: billsAsync.when(
+        data: (bills) {
+          if (bills.isEmpty) {
+            return EmptyState(icon: Icons.receipt_outlined, message: l10n.financeNoBillsYet);
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            itemCount: bills.length,
+            itemBuilder: (context, index) => _BillTile(bill: bills[index]),
+          );
+        },
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadBills)),
+      ),
+    );
+  }
+}
+
+class _BillTile extends ConsumerWidget {
+  const _BillTile({required this.bill});
+  final Bill bill;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final isPaid = bill.status == 'paid';
+    return Card(
+      child: ListTile(
+        title: Text(bill.title),
+        subtitle: Text(
+          '${l10n.financeBillDueOn('${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}')} · '
+          '${isPaid ? l10n.financeBillPaid : l10n.financeBillUnpaid}',
+        ),
+        trailing: bill.amountMinor != null ? Text(formatMinorAsKsh(bill.amountMinor!)) : null,
+        onLongPress: isPaid
+            ? null
+            : () async {
+                await ref.read(financeRepositoryProvider).markBillPaid(bill.id);
+                ref.invalidate(billsProvider);
+              },
+      ),
+    );
+  }
+}

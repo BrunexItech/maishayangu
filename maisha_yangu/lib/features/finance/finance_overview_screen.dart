@@ -74,6 +74,11 @@ class FinanceOverviewScreen extends ConsumerWidget {
               icon: const Icon(Icons.pie_chart_outline),
               label: Text(l10n.financeBudgetsSavingsDebts),
             ),
+            TextButton.icon(
+              onPressed: () => context.push('/finance/bills'),
+              icon: const Icon(Icons.receipt_outlined),
+              label: Text(l10n.financeBillsTitle),
+            ),
             const SizedBox(height: AppSpacing.md),
             Text(l10n.financeRecentTransactions, style: Theme.of(context).textTheme.titleMedium),
             transactionsAsync.when(

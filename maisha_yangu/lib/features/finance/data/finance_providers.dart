@@ -29,3 +29,7 @@ final savingsGoalsProvider = FutureProvider.autoDispose<List<SavingsGoal>>(
 final debtsProvider = FutureProvider.autoDispose<List<Debt>>(
   (ref) => ref.watch(financeRepositoryProvider).listDebts(),
 );
+
+final billsProvider = FutureProvider.autoDispose<List<Bill>>(
+  (ref) => ref.watch(financeRepositoryProvider).listBills(),
+);

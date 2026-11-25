@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
 import { ValidationError } from "../../core/errors.js";
@@ -12,6 +13,7 @@ import {
   debtPayoffPlanSchema,
   safeToSpendQuerySchema,
 } from "./schemas.js";
+import { createBillSchema } from "./bills_schemas.js";
 import {
   createAccount,
   createTransferPair,
@@ -229,5 +231,56 @@ export async function financeRoutes(app: FastifyInstance): Promise<void> {
       body.extraMonthlyMinor,
     );
     return { method: body.method, label: "Estimate — not financial advice", schedule };
+  });
+
+  // --- Bills and reminders (§5.9) -------------------------------------------
+
+  app.post("/finance/bills", async (req) => {
+    const body = createBillSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into bills (user_id, title, amount_minor, is_variable, due_date, recurrence, category_id, payment_account_id, reminder_offset_minutes)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning *`,
+        [
+          req.userId,
+          body.title,
+          body.amountMinor ?? null,
+          body.isVariable,
+          body.dueDate,
+          body.recurrence ?? null,
+          body.categoryId ?? null,
+          body.paymentAccountId ?? null,
+          body.reminderOffsetMinutes,
+        ],
+      );
+      return rows[0];
+    });
+  });
+
+  app.get("/finance/bills", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from bills where user_id = $1 order by due_date", [req.userId]);
+      return rows;
+    });
+  });
+
+  app.post("/finance/bills/:billId/mark-paid", async (req) => {
+    const { billId } = req.params as { billId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("update bills set status = 'paid' where id = $1 returning *", [billId]);
+      return rows[0];
+    });
+  });
+
+  app.post("/finance/bills/:billId/snooze", async (req) => {
+    const { billId } = req.params as { billId: string };
+    const body = z.object({ newDueDate: z.coerce.date() }).parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "update bills set due_date = $1 where id = $2 returning *",
+        [body.newDueDate, billId],
+      );
+      return rows[0];
+    });
   });
 }
