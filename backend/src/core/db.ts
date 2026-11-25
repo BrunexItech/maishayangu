@@ -11,6 +11,18 @@ import { config } from "./config.js";
 // case this protects.
 pg.types.setTypeParser(1082, (value: string) => value);
 
+// pg's default BIGINT parser returns a JS string, not a number, to avoid
+// silently losing precision above Number.MAX_SAFE_INTEGER (~9 quadrillion).
+// Every amount_minor/target_minor/etc. column is BIGINT (migrations/*.sql),
+// and every TypeScript interface in this codebase types those fields as
+// `number`, matching the domain-layer convention (modules/finance/domain.ts)
+// of treating money as a JS-safe integer — KES amounts in minor units never
+// approach that ceiling. Without this, every finance API response would
+// hand the client a numeric-looking field that is actually a string, which
+// crashes any strongly-typed client parser expecting a number (e.g. the
+// Flutter models' `json['amount_minor'] as int`). OID 20 = int8/bigint.
+pg.types.setTypeParser(20, (value: string) => parseInt(value, 10));
+
 export const pool = new Pool({ connectionString: config.databaseUrl });
 
 /**

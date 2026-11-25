@@ -35,6 +35,18 @@ export async function financeRoutes(app: FastifyInstance): Promise<void> {
     return withUserTransaction(req.userId!, (client) => listAccounts(client, req.userId!));
   });
 
+  // §5.3: the default Kenyan category set plus any custom categories the
+  // user has added (is_system_default rows have no user_id, per migrations/0002_finance.sql).
+  app.get("/finance/categories", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from transaction_categories where user_id is null or user_id = $1 order by is_system_default desc, name",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
   app.get("/finance/accounts/:accountId/balance", async (req) => {
     const { accountId } = req.params as { accountId: string };
     const balanceMinor = await withUserTransaction(req.userId!, (client) =>
@@ -128,6 +140,36 @@ export async function financeRoutes(app: FastifyInstance): Promise<void> {
         [req.userId, body.categoryId, body.periodType, body.amountMinor, body.rollover],
       );
       return rows[0];
+    });
+  });
+
+  app.get("/finance/budgets", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from budgets where user_id = $1 and archived_at is null order by created_at",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  app.get("/finance/savings-goals", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from savings_goals where user_id = $1 and status != 'archived' order by created_at",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  app.get("/finance/debts", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from debts where user_id = $1 and archived_at is null order by created_at",
+        [req.userId],
+      );
+      return rows;
     });
   });
 

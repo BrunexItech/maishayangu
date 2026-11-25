@@ -1,6 +1,7 @@
 import 'package:go_router/go_router.dart';
 import '../../features/finance/add_account_screen.dart';
 import '../../features/finance/add_transaction_screen.dart';
+import '../../features/finance/budgets_savings_debts_screen.dart';
 import '../../features/finance/finance_overview_screen.dart';
 import '../../features/finance/mpesa_paste_screen.dart';
 import '../../features/goals/goals_screen.dart';
@@ -41,6 +42,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
         },
       ),
       GoRoute(path: '/finance/mpesa-paste', builder: (context, state) => const MpesaPasteScreen()),
+      GoRoute(path: '/finance/budgets-savings-debts', builder: (context, state) => const BudgetsSavingsDebtsScreen()),
       GoRoute(path: '/habits', builder: (context, state) => const HabitsScreen()),
       GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
       GoRoute(path: '/health', builder: (context, state) => const HealthScreen()),

@@ -16,6 +16,62 @@ class FinanceAccount {
       );
 }
 
+class SavingsGoal {
+  SavingsGoal({required this.id, required this.title, required this.targetMinor, required this.currentMinor});
+  final String id;
+  final String title;
+  final int targetMinor;
+  final int currentMinor;
+
+  factory SavingsGoal.fromJson(Map<String, dynamic> json) => SavingsGoal(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        targetMinor: json['target_minor'] as int,
+        currentMinor: json['current_minor_cached'] as int,
+      );
+}
+
+class Debt {
+  Debt({required this.id, required this.name, required this.direction, required this.currentBalanceMinor});
+  final String id;
+  final String name;
+  final String direction;
+  final int currentBalanceMinor;
+
+  factory Debt.fromJson(Map<String, dynamic> json) => Debt(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        direction: json['direction'] as String,
+        currentBalanceMinor: json['current_balance_minor'] as int,
+      );
+}
+
+class TransactionCategory {
+  TransactionCategory({required this.id, required this.name, required this.kind});
+  final String id;
+  final String name;
+  final String kind;
+
+  factory TransactionCategory.fromJson(Map<String, dynamic> json) => TransactionCategory(
+        id: json['id'] as String,
+        name: json['name'] as String,
+        kind: json['kind'] as String,
+      );
+}
+
+class Budget {
+  Budget({required this.id, required this.periodType, required this.amountMinor});
+  final String id;
+  final String periodType;
+  final int amountMinor;
+
+  factory Budget.fromJson(Map<String, dynamic> json) => Budget(
+        id: json['id'] as String,
+        periodType: json['period_type'] as String,
+        amountMinor: json['amount_minor'] as int,
+      );
+}
+
 class FinanceTransaction {
   FinanceTransaction({
     required this.id,
@@ -63,6 +119,26 @@ class FinanceRepository {
     return FinanceAccount.fromJson(response.data!);
   }
 
+  Future<List<TransactionCategory>> listCategories() async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/finance/categories');
+    return response.data!.map((e) => TransactionCategory.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<List<Budget>> listBudgets() async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/finance/budgets');
+    return response.data!.map((e) => Budget.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<List<SavingsGoal>> listSavingsGoals() async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/finance/savings-goals');
+    return response.data!.map((e) => SavingsGoal.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<List<Debt>> listDebts() async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/finance/debts');
+    return response.data!.map((e) => Debt.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
   Future<int> getAccountBalance(String accountId) async {
     final response = await _apiClient.dio.get<Map<String, dynamic>>('/finance/accounts/$accountId/balance');
     return response.data!['balanceMinor'] as int;
@@ -98,6 +174,59 @@ class FinanceRepository {
       'source': source,
     });
     return FinanceTransaction.fromJson(response.data!);
+  }
+
+  // --- Budgets (§5.5) -------------------------------------------------------
+
+  Future<void> createBudget({required String categoryId, required String periodType, required int amountMinor}) {
+    return _apiClient.dio.post<dynamic>('/finance/budgets', data: {
+      'categoryId': categoryId,
+      'periodType': periodType,
+      'amountMinor': amountMinor,
+    });
+  }
+
+  // --- Savings goals (§5.7) -------------------------------------------------
+
+  Future<SavingsGoal> createSavingsGoal({required String title, required int targetMinor}) async {
+    final response = await _apiClient.dio.post<Map<String, dynamic>>('/finance/savings-goals', data: {
+      'title': title,
+      'targetMinor': targetMinor,
+    });
+    return SavingsGoal.fromJson(response.data!);
+  }
+
+  // --- Debts (§5.8) ----------------------------------------------------------
+
+  Future<Debt> createDebt({
+    required String name,
+    required String lenderType,
+    required String direction,
+    required int principalMinor,
+    required int currentBalanceMinor,
+    int? minimumPaymentMinor,
+    double? interestRatePct,
+  }) async {
+    final response = await _apiClient.dio.post<Map<String, dynamic>>('/finance/debts', data: {
+      'name': name,
+      'lenderType': lenderType,
+      'direction': direction,
+      'principalMinor': principalMinor,
+      'currentBalanceMinor': currentBalanceMinor,
+      if (minimumPaymentMinor != null) 'minimumPaymentMinor': minimumPaymentMinor,
+      if (interestRatePct != null) 'interestRatePct': interestRatePct,
+    });
+    return Debt.fromJson(response.data!);
+  }
+
+  /// §5.8: explicitly "not financial advice" — the label the server returns
+  /// alongside the schedule must always be shown with it, never dropped.
+  Future<Map<String, dynamic>> getDebtPayoffPlan({required String method, int extraMonthlyMinor = 0}) async {
+    final response = await _apiClient.dio.post<Map<String, dynamic>>('/finance/debts/payoff-plan', data: {
+      'method': method,
+      'extraMonthlyMinor': extraMonthlyMinor,
+    });
+    return response.data!;
   }
 
   /// §5.4: a transfer between the user's own accounts — never counted as

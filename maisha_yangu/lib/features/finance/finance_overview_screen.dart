@@ -70,6 +70,11 @@ class FinanceOverviewScreen extends ConsumerWidget {
               icon: const Icon(Icons.sms_outlined),
               label: const Text('Paste an M-Pesa message'),
             ),
+            TextButton.icon(
+              onPressed: () => context.push('/finance/budgets-savings-debts'),
+              icon: const Icon(Icons.pie_chart_outline),
+              label: const Text('Budgets, savings & debts'),
+            ),
             const SizedBox(height: AppSpacing.md),
             Text('Recent transactions', style: Theme.of(context).textTheme.titleMedium),
             transactionsAsync.when(
