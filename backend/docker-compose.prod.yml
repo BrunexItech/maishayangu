@@ -1,0 +1,49 @@
+# Production compose — separate from docker-compose.yml (that one is
+# dev-only: just a local Postgres container with throwaway credentials).
+#
+# Explicit `name:` to avoid colliding with any other project's containers
+# on the shared VPS (confirmed: `docker-compose version` there is v5.0.2,
+# which understands this field fine — every other project on that box
+# already relies on compose project-name isolation the same way).
+name: maisha_yangu
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: maisha
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: maisha_yangu
+    volumes:
+      - maisha_yangu_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maisha -d maisha_yangu"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  migrate:
+    build: .
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["node", "dist/core/migrate.js"]
+    restart: "no"
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    depends_on:
+      db:
+        condition: service_healthy
+    # Published to loopback only — host nginx (not this container) terminates
+    # TLS and reverse-proxies to this port. 8094 confirmed free on the VPS
+    # (8090-8093, 8095, 8096 are all other projects' containers).
+    ports:
+      - "127.0.0.1:8094:8080"
+
+volumes:
+  maisha_yangu_db_data:
