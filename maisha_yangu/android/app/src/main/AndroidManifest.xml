@@ -9,6 +9,10 @@
          for (§4.1). RECEIVE_BOOT_COMPLETED lets already-scheduled reminders
          survive a phone restart instead of silently vanishing. None of
          these are the SMS/Call Log/broad-media permissions §13.1/§6 forbid. -->
+    <!-- Without this, the app cannot make any network request at all —
+         every API call (sign-in, finance, health, everything) fails
+         silently with a generic "could not connect" error. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />

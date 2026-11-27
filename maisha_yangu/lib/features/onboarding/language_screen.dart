@@ -62,11 +62,16 @@ class _LanguageOption extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
+    // A solid fill + white text for "selected", not a light tonal tint —
+    // two shades of green both read as "green" at a glance, which made the
+    // selected option hard to tell apart from the unselected one.
     return OutlinedButton(
       onPressed: onTap,
       style: OutlinedButton.styleFrom(
         minimumSize: const Size.fromHeight(AppTouchTarget.minimum),
-        backgroundColor: selected ? colorScheme.primaryContainer : null,
+        backgroundColor: selected ? colorScheme.primary : null,
+        foregroundColor: selected ? colorScheme.onPrimary : colorScheme.primary,
+        iconColor: selected ? colorScheme.onPrimary : colorScheme.primary,
         side: BorderSide(color: selected ? colorScheme.primary : colorScheme.outline),
       ),
       child: Row(

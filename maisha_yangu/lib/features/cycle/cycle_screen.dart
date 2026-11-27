@@ -76,7 +76,7 @@ class _CycleHome extends ConsumerWidget {
         actions: [
           TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(l10n.commonCancel)),
           FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.statusNegative),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.statusNegative, foregroundColor: Colors.white),
             onPressed: () => Navigator.of(context).pop(true),
             child: Text(l10n.profileDeleteEverything),
           ),

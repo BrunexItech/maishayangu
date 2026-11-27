@@ -64,9 +64,8 @@ class MentalWellnessScreen extends ConsumerWidget {
                     (index) => IconButton(
                       iconSize: 28,
                       style: IconButton.styleFrom(
-                        backgroundColor: scaleValue == index + 1
-                            ? Theme.of(context).colorScheme.primaryContainer
-                            : null,
+                        backgroundColor: scaleValue == index + 1 ? Theme.of(context).colorScheme.primary : null,
+                        foregroundColor: scaleValue == index + 1 ? Theme.of(context).colorScheme.onPrimary : null,
                       ),
                       onPressed: () => setState(() => scaleValue = index + 1),
                       icon: Icon(_moodFaces[index]),
