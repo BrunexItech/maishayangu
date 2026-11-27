@@ -39,6 +39,8 @@
   "authSendCode": "Tuma msimbo",
   "authEnterCode": "Weka msimbo tuliokutumia",
   "authVerify": "Thibitisha",
+  "authDevOtpNotice": "Hakuna huduma ya SMS bado — nambari yako ni {code} (bonyeza ili kujaza)",
+  "@authDevOtpNotice": { "placeholders": { "code": { "type": "String" } } },
   "authAntiFraudNotice": "Maisha Yangu haitakuuliza kamwe PIN yako ya M-Pesa, msimbo wa mara moja, au nenosiri lako la benki.",
 
   "dateOfBirthPrompt": "Ulizaliwa lini?",

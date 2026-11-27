@@ -31,10 +31,14 @@ export async function authRoutes(app: FastifyInstance): Promise<void> {
     const client = await pool.connect();
     try {
       const code = await issueOtp(client, phone);
-      // TODO(§14.1): send via Africa's Talking. Never logged in production; this
-      // dev-only echo lets the app be exercised before an SMS provider is wired.
+      // TODO(§14.1): send via Africa's Talking. Never in production; this
+      // dev-only echo (log + response field) lets the app be exercised
+      // before an SMS provider is wired. devOtp is never present once
+      // NODE_ENV=production, so there's no code path that could leak a
+      // real code to the response in production.
       if (process.env.NODE_ENV !== "production") {
         app.log.info({ phone }, `[dev-only] OTP issued (not sent): ${code}`);
+        return { status: "sent", devOtp: code };
       }
       return { status: "sent" };
     } finally {

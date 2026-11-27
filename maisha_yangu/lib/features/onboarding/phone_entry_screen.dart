@@ -67,9 +67,9 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
     });
 
     try {
-      await ref.read(authRepositoryProvider).requestOtp(normalizedPhone);
+      final devOtp = await ref.read(authRepositoryProvider).requestOtp(normalizedPhone);
       if (!mounted) return;
-      context.push('/onboarding/otp', extra: {'phone': normalizedPhone, 'dateOfBirth': _dateOfBirth});
+      context.push('/onboarding/otp', extra: {'phone': normalizedPhone, 'dateOfBirth': _dateOfBirth, 'devOtp': devOtp});
     } catch (e) {
       setState(() => _errorMessage = e.toString());
     } finally {

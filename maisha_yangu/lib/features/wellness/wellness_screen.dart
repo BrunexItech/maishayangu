@@ -4,7 +4,15 @@ import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import 'data/wellness_providers.dart';
 
-const _moodFaces = ['😞', '😕', '😐', '🙂', '😄'];
+// Material's sentiment icon set, not emoji — a consistent, professional
+// 1-5 mood scale that renders identically on every platform/font.
+const _moodFaces = [
+  Icons.sentiment_very_dissatisfied_outlined,
+  Icons.sentiment_dissatisfied_outlined,
+  Icons.sentiment_neutral_outlined,
+  Icons.sentiment_satisfied_outlined,
+  Icons.sentiment_very_satisfied_outlined,
+];
 
 /// §9 (hydration/sleep/fitness) and §10 (mood check-in only, this phase).
 /// Every quick-log action here is wired to a real endpoint — nothing here
@@ -127,7 +135,7 @@ class WellnessScreen extends ConsumerWidget {
                     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.wellnessThanksCheckin)));
                   }
                 },
-                icon: Text(_moodFaces[index], style: const TextStyle(fontSize: 28)),
+                icon: Icon(_moodFaces[index]),
               ),
             ),
           ),

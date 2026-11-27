@@ -18,9 +18,14 @@ class AuthRepository {
   final ApiClient _apiClient;
   final SecureTokenStore _tokenStore;
 
-  Future<void> requestOtp(String phone) async {
+  /// Returns the dev-only OTP code when the backend has no real SMS
+  /// provider wired up yet (NODE_ENV != production there) — never present
+  /// once a real one is, so there is no code path that could show a real
+  /// code on screen.
+  Future<String?> requestOtp(String phone) async {
     try {
-      await _apiClient.dio.post<dynamic>('/auth/otp/request', data: {'phone': phone});
+      final response = await _apiClient.dio.post<Map<String, dynamic>>('/auth/otp/request', data: {'phone': phone});
+      return response.data?['devOtp'] as String?;
     } on DioException catch (e) {
       throw AuthException(_extractMessage(e) ?? 'Could not send a code. Please try again.');
     }

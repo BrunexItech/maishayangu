@@ -43,7 +43,11 @@ GoRouter buildAppRouter({required String initialLocation}) {
         path: '/onboarding/otp',
         builder: (context, state) {
           final extra = state.extra as Map<String, Object?>;
-          return OtpVerifyScreen(phone: extra['phone'] as String, dateOfBirth: extra['dateOfBirth'] as DateTime);
+          return OtpVerifyScreen(
+            phone: extra['phone'] as String,
+            dateOfBirth: extra['dateOfBirth'] as DateTime,
+            devOtp: extra['devOtp'] as String?,
+          );
         },
       ),
       GoRoute(path: '/home', builder: (context, state) => const HomeShell()),

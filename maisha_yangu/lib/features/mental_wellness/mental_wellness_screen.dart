@@ -6,7 +6,15 @@ import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/empty_state.dart';
 import 'data/mental_wellness_providers.dart';
 
-const _moodFaces = ['😞', '😕', '😐', '🙂', '😄'];
+// Material's sentiment icon set, not emoji — a consistent, professional
+// 1-5 mood scale that renders identically on every platform/font.
+const _moodFaces = [
+  Icons.sentiment_very_dissatisfied_outlined,
+  Icons.sentiment_dissatisfied_outlined,
+  Icons.sentiment_neutral_outlined,
+  Icons.sentiment_satisfied_outlined,
+  Icons.sentiment_very_satisfied_outlined,
+];
 const _emotionTagKeys = ['happy', 'sad', 'anxious', 'angry', 'tired'];
 
 /// §10 Hisia: mood, journaling, breathing/grounding, and the always-
@@ -61,7 +69,7 @@ class MentalWellnessScreen extends ConsumerWidget {
                             : null,
                       ),
                       onPressed: () => setState(() => scaleValue = index + 1),
-                      icon: Text(_moodFaces[index], style: const TextStyle(fontSize: 24)),
+                      icon: Icon(_moodFaces[index]),
                     ),
                   ),
                 ),
@@ -158,7 +166,7 @@ class MentalWellnessScreen extends ConsumerWidget {
                   for (final log in logs.take(5))
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: Text(_moodFaces[log.scaleValue - 1], style: const TextStyle(fontSize: 22)),
+                      leading: Icon(_moodFaces[log.scaleValue - 1]),
                       title: Text('${log.occurredAt.day}/${log.occurredAt.month}/${log.occurredAt.year}'),
                       subtitle: log.emotionTags.isEmpty ? null : Text(log.emotionTags.map((t) => _emotionLabel(l10n, t)).join(', ')),
                     ),

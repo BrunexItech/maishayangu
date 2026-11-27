@@ -39,6 +39,8 @@
   "authSendCode": "Send code",
   "authEnterCode": "Enter the code we sent you",
   "authVerify": "Verify",
+  "authDevOtpNotice": "No SMS provider is set up yet — your code is {code} (tap to fill in)",
+  "@authDevOtpNotice": { "placeholders": { "code": { "type": "String" } } },
   "authAntiFraudNotice": "Maisha Yangu will never ask you for your M-Pesa PIN, a one-time password, or your bank password.",
 
   "dateOfBirthPrompt": "When were you born?",

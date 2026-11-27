@@ -6,10 +6,13 @@ import '../../app/localization/app_localizations.dart';
 import '../../core/auth/auth_providers.dart';
 
 class OtpVerifyScreen extends ConsumerStatefulWidget {
-  const OtpVerifyScreen({super.key, required this.phone, required this.dateOfBirth});
+  const OtpVerifyScreen({super.key, required this.phone, required this.dateOfBirth, this.devOtp});
 
   final String phone;
   final DateTime dateOfBirth;
+  // Present only while no real SMS provider is wired up server-side — see
+  // AuthRepository.requestOtp's own doc comment.
+  final String? devOtp;
 
   @override
   ConsumerState<OtpVerifyScreen> createState() => _OtpVerifyScreenState();
@@ -69,6 +72,23 @@ class _OtpVerifyScreenState extends ConsumerState<OtpVerifyScreen> {
               Text(l10n.authEnterCode, style: Theme.of(context).textTheme.headlineSmall),
               const SizedBox(height: AppSpacing.sm),
               Text(widget.phone, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+              if (widget.devOtp != null) ...[
+                const SizedBox(height: AppSpacing.md),
+                Card(
+                  color: Theme.of(context).colorScheme.secondaryContainer,
+                  child: InkWell(
+                    onTap: () => _codeController.text = widget.devOtp!,
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpacing.sm),
+                      child: Text(
+                        l10n.authDevOtpNotice(widget.devOtp!),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _codeController,
