@@ -8,6 +8,14 @@ import 'app/state/app_preferences.dart';
 import 'core/auth/auth_providers.dart';
 
 Future<void> main() async {
+  // Required before any platform-channel call (FlutterSecureStorage below
+  // goes through one) — without this, release builds crash on launch with
+  // "Null check operator used on a null value" in ServicesBinding.instance,
+  // which shows as a black screen that never recovers since nothing is
+  // listening for the error. Debug runs can mask this because tooling
+  // sometimes initializes the binding earlier.
+  WidgetsFlutterBinding.ensureInitialized();
+
   final container = ProviderContainer();
   // Checked once, before the first frame, so a returning signed-in user
   // never flashes through onboarding on cold start (§4.1: sessions persist).
