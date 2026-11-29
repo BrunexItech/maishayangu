@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
+import '../../app/shared_widgets/empty_state.dart';
 import 'data/finance_providers.dart';
 
 /// §5.8 repayment planner. Explicitly labelled "not financial advice" —
@@ -50,7 +51,7 @@ class _DebtPayoffScreenState extends ConsumerState<DebtPayoffScreen> {
       body: debtsAsync.when(
         data: (debts) {
           if (debts.isEmpty) {
-            return Center(child: Padding(padding: const EdgeInsets.all(AppSpacing.lg), child: Text(l10n.debtPayoffNoDebts)));
+            return EmptyState(icon: Icons.calculate_outlined, message: l10n.debtPayoffNoDebts);
           }
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
@@ -83,10 +84,27 @@ class _DebtPayoffScreenState extends ConsumerState<DebtPayoffScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(l10n.debtPayoffMonthLabel(entry.key.toString()), style: Theme.of(context).textTheme.titleSmall),
-                            ...entry.value.map((step) => Text(
-                                  'Payment: ${formatMinorAsKsh(step['paymentMinor'] as int)} — '
-                                  'remaining: ${formatMinorAsKsh(step['remainingBalanceMinor'] as int)}',
+                            Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: AppColors.financeAccent,
+                                  child: Icon(Icons.event_note, size: 18, color: Theme.of(context).colorScheme.primary),
+                                ),
+                                const SizedBox(width: AppSpacing.sm),
+                                Text(
+                                  l10n.debtPayoffMonthLabel(entry.key.toString()),
+                                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AppSpacing.xs),
+                            ...entry.value.map((step) => Padding(
+                                  padding: const EdgeInsets.only(left: 44, top: 2),
+                                  child: Text(
+                                    'Payment: ${formatMinorAsKsh(step['paymentMinor'] as int)} — '
+                                    'remaining: ${formatMinorAsKsh(step['remainingBalanceMinor'] as int)}',
+                                  ),
                                 )),
                           ],
                         ),
@@ -97,7 +115,15 @@ class _DebtPayoffScreenState extends ConsumerState<DebtPayoffScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load debts.')),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.financeCouldNotLoadDebts,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(debtsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

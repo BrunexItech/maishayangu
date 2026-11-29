@@ -10,7 +10,12 @@ import '../../core/utilities/phone.dart';
 /// gate needs (§16.3 #1) — collected once, up front, rather than after a
 /// failed attempt, so the flow never feels like a bait-and-switch.
 class PhoneEntryScreen extends ConsumerStatefulWidget {
-  const PhoneEntryScreen({super.key});
+  const PhoneEntryScreen({super.key, this.isSignUp = false});
+
+  // Cosmetic only (which headline shows) — "Sign In" and "Create Account" on
+  // the landing screen both go through the same phone-OTP mechanism, since a
+  // new phone number becomes a new account automatically on first verify.
+  final bool isSignUp;
 
   @override
   ConsumerState<PhoneEntryScreen> createState() => _PhoneEntryScreenState();
@@ -88,7 +93,10 @@ class _PhoneEntryScreenState extends ConsumerState<PhoneEntryScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(l10n.authEnterPhone, style: Theme.of(context).textTheme.headlineSmall),
+              Text(
+                widget.isSignUp ? l10n.onboardingCreateAccount : l10n.authEnterPhone,
+                style: Theme.of(context).textTheme.headlineSmall,
+              ),
               const SizedBox(height: AppSpacing.md),
               TextField(
                 controller: _phoneController,

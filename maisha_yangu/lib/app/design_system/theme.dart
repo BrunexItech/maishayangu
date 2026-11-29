@@ -16,7 +16,8 @@ class AppTheme {
       brightness: brightness,
       primary: AppColors.primary,
       secondary: AppColors.secondary,
-      tertiary: AppColors.accent,
+      // No tertiary override: the brand spec defines no third brand color, so
+      // this is left to derive from the seed rather than guessing one.
     );
 
     return ThemeData(
@@ -28,9 +29,15 @@ class AppTheme {
             displayColor: isDark ? AppColors.textDark : AppColors.textLight,
             bodyColor: isDark ? AppColors.textDark : AppColors.textLight,
           ),
+      // Spec §4: subtle borders, restrained shadows — a hairline border reads
+      // as "defined" without the heavier drop shadow a higher elevation adds.
       cardTheme: CardThemeData(
-        elevation: 1,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
+        elevation: 0,
+        color: AppColors.cardWhite,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.card),
+          side: const BorderSide(color: AppColors.border),
+        ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(

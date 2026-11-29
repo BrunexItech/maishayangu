@@ -181,6 +181,7 @@ class FinanceRepository {
     String? counterparty,
     String? notes,
     String? mpesaCode,
+    String? categoryId,
     String source = 'manual',
   }) async {
     final response = await _apiClient.dio.post<Map<String, dynamic>>('/finance/transactions', data: {
@@ -191,6 +192,7 @@ class FinanceRepository {
       if (counterparty != null) 'counterparty': counterparty,
       if (notes != null) 'notes': notes,
       if (mpesaCode != null) 'mpesaCode': mpesaCode,
+      if (categoryId != null) 'categoryId': categoryId,
       'source': source,
     });
     return FinanceTransaction.fromJson(response.data!);

@@ -37,7 +37,15 @@ class NutritionScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.nutritionCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.nutritionCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(mealsListProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -62,9 +70,25 @@ class _MealCard extends StatelessWidget {
     }
   }
 
+  IconData get _mealIcon {
+    switch (meal.mealType) {
+      case 'breakfast':
+        return Icons.free_breakfast_outlined;
+      case 'lunch':
+        return Icons.lunch_dining_outlined;
+      case 'supper':
+        return Icons.dinner_dining_outlined;
+      case 'snack':
+        return Icons.cookie_outlined;
+      default:
+        return Icons.restaurant_outlined;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -74,7 +98,16 @@ class _MealCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(_mealTypeLabel(l10n), style: Theme.of(context).textTheme.titleMedium),
+                Row(
+                  children: [
+                    CircleAvatar(backgroundColor: AppColors.healthAccent, child: Icon(_mealIcon, color: colorScheme.primary)),
+                    const SizedBox(width: AppSpacing.sm),
+                    Text(
+                      _mealTypeLabel(l10n),
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
                 Text(
                   '${meal.occurredAt.day}/${meal.occurredAt.month}/${meal.occurredAt.year}',
                   style: Theme.of(context).textTheme.labelSmall,

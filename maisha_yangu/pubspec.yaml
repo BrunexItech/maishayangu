@@ -52,6 +52,7 @@ dependencies:
   url_launcher: ^6.3.3
   csv: ^8.0.0
   file_picker: ^13.4.1
+  mobile_scanner: ^5.2.3
 
 dev_dependencies:
   flutter_test:
@@ -82,9 +83,35 @@ flutter:
   uses-material-design: true
 
   # To add assets to your application, add an assets section, like this:
-  # assets:
-  #   - images/a_dot_burr.jpeg
-  #   - images/a_dot_ham.jpeg
+  assets:
+    - assets/images/hero_wellness.jpg
+    - assets/images/hero_wellness_fade.png
+    - assets/images/avatar_sample.jpg
+    - assets/images/logo_mark.png
+    # §8 Exercise Demonstrations: real photographs of the movement, not an
+    # illustration, for the exercises with a verified-correct match in the
+    # public-domain (Unlicense) "free-exercise-db" dataset
+    # (github.com/yuhonas/free-exercise-db) — every pair below was opened
+    # and visually checked against its exercise before being bundled, since
+    # that dataset has some known name/image mismatches elsewhere. Exercises
+    # without a verified match keep the native animated illustration instead
+    # (an honest fallback, not a placeholder).
+    - assets/exercise_photos/bodyweight_squat/0.jpg
+    - assets/exercise_photos/bodyweight_squat/1.jpg
+    - assets/exercise_photos/lunge/0.jpg
+    - assets/exercise_photos/lunge/1.jpg
+    - assets/exercise_photos/push_up/0.jpg
+    - assets/exercise_photos/push_up/1.jpg
+    - assets/exercise_photos/plank/0.jpg
+    - assets/exercise_photos/plank/1.jpg
+    - assets/exercise_photos/arm_circles/0.jpg
+    - assets/exercise_photos/arm_circles/1.jpg
+    - assets/exercise_photos/leg_raise/0.jpg
+    - assets/exercise_photos/leg_raise/1.jpg
+    - assets/exercise_photos/seated_hamstring_stretch/0.jpg
+    - assets/exercise_photos/seated_hamstring_stretch/1.jpg
+    - assets/exercise_photos/jumping_jack/0.jpg
+    - assets/exercise_photos/jumping_jack/1.jpg
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware
@@ -116,6 +143,9 @@ flutter_launcher_icons:
   android: true
   ios: false
   image_path: "assets/icon/ic_master.png"
-  adaptive_icon_background: "assets/icon/ic_background.png"
-  adaptive_icon_foreground: "assets/icon/ic_foreground.png"
+  # No adaptive_icon_background/foreground here on purpose: Android's
+  # adaptive-icon safe zone crops to the center ~66%, which would cut off
+  # this logo's wordmark and tagline. Legacy-only icon generation keeps the
+  # full square artwork intact (just the launcher's own light corner
+  # rounding, not the aggressive adaptive mask).
   min_sdk_android: 21

@@ -8,32 +8,36 @@ import '../../features/insights/insights_screen.dart';
 import '../../features/maisha_ai/assistant_screen.dart';
 import '../../features/profile/profile_screen.dart';
 
-/// Bottom navigation per spec §3: Home · Insights · Log (opens a quick-entry
-/// sheet, not a tab body) · Maisha AI · Profile.
+/// Bottom navigation: Home · Insights · Maisha AI · More. "More" opens a
+/// sheet (quick-add actions + Profile) rather than taking its own tab slot —
+/// Profile stays reachable (index 3 of the IndexedStack below), it's just
+/// not a directly-tappable nav destination any more.
 class HomeShell extends ConsumerWidget {
   const HomeShell({super.key});
 
-  // Log is index 2 in the nav bar but is never a selectable tab body — it
-  // always opens the quick-log sheet over whatever tab is currently showing.
   static const _tabScreens = [HomeScreen(), InsightsScreen(), AssistantScreen(), ProfileScreen()];
 
   void _onNavTap(WidgetRef ref, BuildContext context, int navIndex) {
-    if (navIndex == 2) {
+    if (navIndex == 3) {
       showModalBottomSheet<void>(
         context: context,
         isScrollControlled: true,
-        builder: (_) => const QuickLogSheet(),
+        builder: (_) => const QuickLogSheet(showProfileLink: true),
       );
       return;
     }
-    ref.read(homeShellTabIndexProvider.notifier).state = navIndex < 2 ? navIndex : navIndex - 1;
+    ref.read(homeShellTabIndexProvider.notifier).state = navIndex;
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     final tabIndex = ref.watch(homeShellTabIndexProvider);
-    final selectedNavIndex = tabIndex < 2 ? tabIndex : tabIndex + 1;
+    // "More" (index 3) never becomes the selected nav item — it only opens a
+    // sheet — except right after the sheet's own Profile tile sets tabIndex
+    // to 3 to actually show ProfileScreen; the nav bar reflects that too.
+    final selectedNavIndex = tabIndex;
 
     return Scaffold(
       body: IndexedStack(index: tabIndex, children: _tabScreens),
@@ -43,11 +47,33 @@ class HomeShell extends ConsumerWidget {
         destinations: [
           NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: l10n.navHome),
           NavigationDestination(icon: const Icon(Icons.insights_outlined), selectedIcon: const Icon(Icons.insights), label: l10n.navInsights),
-          NavigationDestination(icon: const Icon(Icons.add_circle_outline), selectedIcon: const Icon(Icons.add_circle), label: l10n.navLog),
-          NavigationDestination(icon: const Icon(Icons.chat_bubble_outline), selectedIcon: const Icon(Icons.chat_bubble), label: l10n.navAssistant),
-          NavigationDestination(icon: const Icon(Icons.person_outline), selectedIcon: const Icon(Icons.person), label: l10n.navProfile),
+          NavigationDestination(
+            icon: _AiNavIcon(color: colorScheme.primary),
+            selectedIcon: _AiNavIcon(color: colorScheme.primary, filled: true),
+            label: l10n.navAssistant,
+          ),
+          NavigationDestination(icon: const Icon(Icons.apps_outlined), selectedIcon: const Icon(Icons.apps), label: l10n.navMore),
         ],
       ),
+    );
+  }
+}
+
+/// A small filled-circle treatment for the AI tab so it reads as the
+/// distinctive "ask AI" entry point the design calls for, without the
+/// fragility of a true floating center button docked into a Material
+/// NavigationBar.
+class _AiNavIcon extends StatelessWidget {
+  const _AiNavIcon({required this.color, this.filled = false});
+  final Color color;
+  final bool filled;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: filled ? color : Colors.transparent, shape: BoxShape.circle),
+      child: Icon(Icons.auto_awesome, size: 20, color: filled ? Colors.white : color),
     );
   }
 }

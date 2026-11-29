@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../app/design_system/tokens.dart';
 import '../../app/localization/app_localizations.dart';
 import '../../app/shared_widgets/amount_input.dart';
+import '../../app/shared_widgets/empty_state.dart';
 import 'data/life_pulse_providers.dart';
 import 'data/life_pulse_repository.dart';
 
@@ -109,7 +110,15 @@ class LifePulseScreen extends ConsumerWidget {
           ],
         ),
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.lifePulseCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.lifePulseCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(lifePulseProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

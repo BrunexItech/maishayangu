@@ -120,14 +120,29 @@ class _BudgetsTab extends ConsumerWidget {
             itemCount: budgets.length,
             itemBuilder: (context, index) => Card(
               child: ListTile(
-                title: Text(formatMinorAsKsh(budgets[index].amountMinor)),
+                leading: CircleAvatar(
+                  backgroundColor: AppColors.financeAccent,
+                  child: Icon(Icons.pie_chart, color: Theme.of(context).colorScheme.primary),
+                ),
+                title: Text(
+                  formatMinorAsKsh(budgets[index].amountMinor),
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
                 subtitle: Text(budgets[index].periodType),
               ),
             ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadBudgets)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.financeCouldNotLoadBudgets,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(budgetsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -185,15 +200,39 @@ class _SavingsTab extends ConsumerWidget {
             itemBuilder: (context, index) {
               final goal = goals[index];
               final fraction = goal.targetMinor > 0 ? (goal.currentMinor / goal.targetMinor).clamp(0, 1).toDouble() : 0.0;
+              final colorScheme = Theme.of(context).colorScheme;
               return Card(
                 child: Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(goal.title, style: Theme.of(context).textTheme.titleMedium),
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.financeAccent,
+                            child: Icon(Icons.savings, color: colorScheme.primary),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                          Expanded(
+                            child: Text(
+                              goal.title,
+                              style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(AppRadius.control),
+                        child: LinearProgressIndicator(
+                          value: fraction,
+                          minHeight: 8,
+                          backgroundColor: colorScheme.primaryContainer,
+                          valueColor: AlwaysStoppedAnimation(colorScheme.primary),
+                        ),
+                      ),
                       const SizedBox(height: AppSpacing.xs),
-                      LinearProgressIndicator(value: fraction),
                       Text(l10n.financeOf(formatMinorAsKsh(goal.currentMinor), formatMinorAsKsh(goal.targetMinor))),
                     ],
                   ),
@@ -203,7 +242,15 @@ class _SavingsTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadSavingsGoals)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.financeCouldNotLoadSavingsGoals,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(savingsGoalsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -288,9 +335,16 @@ class _DebtsTab extends ConsumerWidget {
             children: [
               ...debts.map((debt) => Card(
                     child: ListTile(
-                      title: Text(debt.name),
+                      leading: const CircleAvatar(
+                        backgroundColor: AppColors.financeAccent,
+                        child: Icon(Icons.credit_card, color: AppColors.statusNegative),
+                      ),
+                      title: Text(debt.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(debt.direction == 'owed_by_user' ? l10n.financeYouOwe : l10n.financeOwedToYou),
-                      trailing: Text(formatMinorAsKsh(debt.currentBalanceMinor)),
+                      trailing: Text(
+                        formatMinorAsKsh(debt.currentBalanceMinor),
+                        style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.statusNegative),
+                      ),
                     ),
                   )),
               const SizedBox(height: AppSpacing.sm),
@@ -303,7 +357,15 @@ class _DebtsTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadDebts)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.financeCouldNotLoadDebts,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(debtsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

@@ -54,7 +54,15 @@ class GoalsScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.goalsCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.goalsCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(goalsListProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -113,16 +121,40 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(AppSpacing.md),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.goal.title, style: Theme.of(context).textTheme.titleMedium),
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: AppColors.goalsAccent,
+                  child: const Icon(Icons.flag, color: Colors.orange),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    widget.goal.title,
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ],
+            ),
             if (_progress != null) ...[
               const SizedBox(height: AppSpacing.sm),
-              LinearProgressIndicator(value: _progress!.fraction),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.control),
+                child: LinearProgressIndicator(
+                  value: _progress!.fraction,
+                  minHeight: 8,
+                  backgroundColor: colorScheme.primaryContainer,
+                  valueColor: AlwaysStoppedAnimation(colorScheme.primary),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.xs),
               Text(
                 l10n.goalsProgressVia((_progress!.fraction * 100).round().toString(), _progress!.method),
                 style: Theme.of(context).textTheme.bodySmall,
@@ -132,6 +164,7 @@ class _GoalCardState extends ConsumerState<_GoalCard> {
             ..._milestones.map((m) => CheckboxListTile(
                   title: Text(m.title),
                   value: m.completed,
+                  activeColor: colorScheme.primary,
                   onChanged: m.completed
                       ? null
                       : (_) async {

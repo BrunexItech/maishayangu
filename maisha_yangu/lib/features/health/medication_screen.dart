@@ -114,7 +114,15 @@ class _MedicationTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.medicationCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.medicationCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(medicationsListProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -221,7 +229,15 @@ class _AppointmentTab extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.appointmentCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.appointmentCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(appointmentsListProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

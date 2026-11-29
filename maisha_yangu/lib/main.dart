@@ -24,13 +24,13 @@ Future<void> main() async {
   runApp(
     UncontrolledProviderScope(
       container: container,
-      child: MaishaYanguApp(initialLocation: signedIn ? '/home' : '/onboarding/language'),
+      child: MaishaYanguApp(initialLocation: signedIn ? '/home' : '/onboarding/welcome'),
     ),
   );
 }
 
 class MaishaYanguApp extends ConsumerStatefulWidget {
-  const MaishaYanguApp({super.key, this.initialLocation = '/onboarding/language'});
+  const MaishaYanguApp({super.key, this.initialLocation = '/onboarding/welcome'});
 
   final String initialLocation;
 

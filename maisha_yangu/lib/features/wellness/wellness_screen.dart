@@ -86,60 +86,114 @@ class WellnessScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     final hydrationTotalAsync = ref.watch(hydrationTotalTodayProvider);
 
+    final colorScheme = Theme.of(context).colorScheme;
     return Scaffold(
       appBar: AppBar(title: Text(l10n.wellnessTitle)),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          Text(l10n.wellnessWaterToday, style: Theme.of(context).textTheme.titleMedium),
-          hydrationTotalAsync.when(
-            data: (totalMl) => Text(l10n.wellnessMlSoFar(totalMl.toString()), style: Theme.of(context).textTheme.bodyMedium),
-            loading: () => const LinearProgressIndicator(),
-            error: (error, stackTrace) => Text(l10n.wellnessCouldNotLoadTotal),
+          _SectionCard(
+            icon: Icons.water_drop,
+            iconColor: colorScheme.primary,
+            title: l10n.wellnessWaterToday,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                hydrationTotalAsync.when(
+                  data: (totalMl) =>
+                      Text(l10n.wellnessMlSoFar(totalMl.toString()), style: Theme.of(context).textTheme.bodyMedium),
+                  loading: () => const LinearProgressIndicator(),
+                  error: (error, stackTrace) => Text(l10n.wellnessCouldNotLoadTotal),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  children: [
+                    _QuickWaterButton(label: l10n.wellnessGlass, amountMl: 250),
+                    _QuickWaterButton(label: l10n.wellnessBottle, amountMl: 500),
+                    _QuickWaterButton(label: l10n.wellnessOneLitre, amountMl: 1000),
+                  ],
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          Wrap(
-            spacing: AppSpacing.sm,
-            children: [
-              _QuickWaterButton(label: l10n.wellnessGlass, amountMl: 250),
-              _QuickWaterButton(label: l10n.wellnessBottle, amountMl: 500),
-              _QuickWaterButton(label: l10n.wellnessOneLitre, amountMl: 1000),
-            ],
+          const SizedBox(height: AppSpacing.md),
+          _SectionCard(
+            icon: Icons.bedtime,
+            iconColor: colorScheme.secondary,
+            title: l10n.wellnessSleepSection,
+            child: OutlinedButton.icon(
+              onPressed: () => _addSleep(context, ref),
+              icon: const Icon(Icons.bedtime_outlined),
+              label: Text(l10n.wellnessLogSleep),
+            ),
           ),
-          const Divider(height: AppSpacing.xl),
-          Text(l10n.wellnessSleepSection, style: Theme.of(context).textTheme.titleMedium),
-          OutlinedButton.icon(
-            onPressed: () => _addSleep(context, ref),
-            icon: const Icon(Icons.bedtime_outlined),
-            label: Text(l10n.wellnessLogSleep),
+          const SizedBox(height: AppSpacing.md),
+          _SectionCard(
+            icon: Icons.directions_run,
+            iconColor: AppColors.statusPositive,
+            title: l10n.wellnessMovementSection,
+            child: OutlinedButton.icon(
+              onPressed: () => _addActivity(context, ref),
+              icon: const Icon(Icons.directions_walk),
+              label: Text(l10n.wellnessLogActivity),
+            ),
           ),
-          const Divider(height: AppSpacing.xl),
-          Text(l10n.wellnessMovementSection, style: Theme.of(context).textTheme.titleMedium),
-          OutlinedButton.icon(
-            onPressed: () => _addActivity(context, ref),
-            icon: const Icon(Icons.directions_walk),
-            label: Text(l10n.wellnessLogActivity),
-          ),
-          const Divider(height: AppSpacing.xl),
-          Text(l10n.wellnessHowFeeling, style: Theme.of(context).textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(
-              _moodFaces.length,
-              (index) => IconButton(
-                iconSize: 32,
-                onPressed: () async {
-                  await ref.read(wellnessRepositoryProvider).addMoodCheckIn(index + 1);
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.wellnessThanksCheckin)));
-                  }
-                },
-                icon: Icon(_moodFaces[index]),
+          const SizedBox(height: AppSpacing.md),
+          _SectionCard(
+            icon: Icons.self_improvement,
+            iconColor: AppColors.statusWarning,
+            title: l10n.wellnessHowFeeling,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: List.generate(
+                _moodFaces.length,
+                (index) => IconButton(
+                  iconSize: 32,
+                  style: IconButton.styleFrom(backgroundColor: colorScheme.primaryContainer),
+                  onPressed: () async {
+                    await ref.read(wellnessRepositoryProvider).addMoodCheckIn(index + 1);
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(l10n.wellnessThanksCheckin)));
+                    }
+                  },
+                  icon: Icon(_moodFaces[index], color: colorScheme.primary),
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _SectionCard extends StatelessWidget {
+  const _SectionCard({required this.icon, required this.iconColor, required this.title, required this.child});
+  final IconData icon;
+  final Color iconColor;
+  final String title;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(backgroundColor: iconColor.withValues(alpha: 0.12), child: Icon(icon, color: iconColor)),
+                const SizedBox(width: AppSpacing.sm),
+                Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            child,
+          ],
+        ),
       ),
     );
   }

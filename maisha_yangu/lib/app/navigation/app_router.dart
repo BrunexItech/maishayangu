@@ -8,10 +8,61 @@ import '../../features/finance/finance_overview_screen.dart';
 import '../../features/finance/import/finance_import_screen.dart';
 import '../../features/finance/mpesa_paste_screen.dart';
 import '../../features/finance/reports_screen.dart';
+import '../../features/fitness/active_workout_screen.dart';
+import '../../features/fitness/condition_recommendations_screen.dart';
+import '../../features/fitness/exercise_details_screen.dart';
+import '../../features/fitness/exercise_library_screen.dart';
+import '../../features/fitness/fitness_assessment_screen.dart';
+import '../../features/fitness/fitness_overview_screen.dart';
+import '../../features/fitness/fitness_reminders_screen.dart';
+import '../../features/fitness/workout_completion_screen.dart';
+import '../../features/fitness/workout_history_screen.dart';
+import '../../features/fitness/workout_plan_builder_screen.dart';
+import '../../features/fitness/workout_plans_screen.dart';
+import '../../features/shopping/product_comparison_screen.dart';
+import '../../features/shopping/product_result_screen.dart';
+import '../../features/shopping/product_scanner_screen.dart';
+import '../../features/shopping/shopping_history_screen.dart';
+import '../../features/shopping/shopping_list_details_screen.dart';
+import '../../features/shopping/shopping_lists_screen.dart';
+import '../../features/shopping/shopping_overview_screen.dart';
+import '../../features/shopping/shopping_settings_screen.dart';
+import '../../features/cycle/cycle_calendar_screen.dart';
+import '../../features/cycle/cycle_daily_details_screen.dart';
+import '../../features/cycle/cycle_education_screen.dart';
+import '../../features/cycle/cycle_entry_details_screen.dart';
+import '../../features/cycle/cycle_history_screen.dart';
+import '../../features/cycle/cycle_insights_screen.dart';
 import '../../features/cycle/cycle_screen.dart';
+import '../../features/cycle/cycle_settings_screen.dart';
+import '../../features/cycle/fertility_screen.dart';
+import '../../features/cycle/log_period_screen.dart';
+import '../../features/cycle/symptoms_screen.dart';
 import '../../features/goals/goals_screen.dart';
 import '../../features/habits/habits_screen.dart';
+import '../../features/habits/create_edit_habit_screen.dart';
+import '../../features/habits/data/habits_repository.dart';
+import '../../features/habits/domain/habit_templates.dart';
+import '../../features/habits/habit_calendar_screen.dart';
+import '../../features/habits/habit_details_screen.dart';
+import '../../features/habits/habit_insights_screen.dart';
+import '../../features/habits/habit_reminders_screen.dart';
+import '../../features/habits/habit_templates_screen.dart';
+import '../../features/habits/my_habits_screen.dart';
+import '../../features/habits/routine_builder_screen.dart';
+import '../../features/habits/routine_execution_screen.dart';
+import '../../features/habits/routines_screen.dart';
 import '../../features/health/health_screen.dart';
+import '../../features/health/health_overview_screen.dart';
+import '../../features/health/blood_pressure_screen.dart';
+import '../../features/health/record_bp_screen.dart';
+import '../../features/health/risk_assessment_screen.dart';
+import '../../features/health/risk_results_screen.dart';
+import '../../features/health/risk_assessment_history_screen.dart';
+import '../../features/health/health_action_plan_screen.dart';
+import '../../features/health/health_education_screen.dart';
+import '../../features/health/health_reminders_screen.dart';
+import '../../features/health/womens_health_screen.dart';
 import '../../features/life_pulse/life_pulse_screen.dart';
 import '../../features/health/medication_screen.dart';
 import '../../features/mental_wellness/breathing_screen.dart';
@@ -38,7 +89,13 @@ GoRouter buildAppRouter({required String initialLocation}) {
     routes: [
       GoRoute(path: '/onboarding/language', builder: (context, state) => const LanguageScreen()),
       GoRoute(path: '/onboarding/welcome', builder: (context, state) => const WelcomeScreen()),
-      GoRoute(path: '/onboarding/phone', builder: (context, state) => const PhoneEntryScreen()),
+      GoRoute(
+        path: '/onboarding/phone',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>?;
+          return PhoneEntryScreen(isSignUp: extra?['isSignUp'] as bool? ?? false);
+        },
+      ),
       GoRoute(
         path: '/onboarding/otp',
         builder: (context, state) {
@@ -67,8 +124,48 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/finance/debt-payoff', builder: (context, state) => const DebtPayoffScreen()),
       GoRoute(path: '/finance/reports', builder: (context, state) => const ReportsScreen()),
       GoRoute(path: '/habits', builder: (context, state) => const HabitsScreen()),
+      GoRoute(path: '/habits/all', builder: (context, state) => const MyHabitsScreen()),
+      GoRoute(path: '/habits/calendar', builder: (context, state) => const HabitCalendarScreen()),
+      GoRoute(path: '/habits/insights', builder: (context, state) => const HabitInsightsScreen()),
+      GoRoute(path: '/habits/templates', builder: (context, state) => const HabitTemplatesScreen()),
+      GoRoute(path: '/habits/reminders', builder: (context, state) => const HabitRemindersScreen()),
+      GoRoute(
+        path: '/habits/add',
+        builder: (context, state) => CreateEditHabitScreen(template: state.extra as HabitTemplate?),
+      ),
+      GoRoute(path: '/habits/routines', builder: (context, state) => const RoutinesScreen()),
+      GoRoute(
+        path: '/habits/routines/builder',
+        builder: (context, state) => RoutineBuilderScreen(existingRoutineId: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/habits/routines/:id/execute',
+        builder: (context, state) => RoutineExecutionScreen(routineId: state.pathParameters['id']!, executionId: state.extra as String),
+      ),
+      GoRoute(
+        path: '/habits/:id/edit',
+        builder: (context, state) => CreateEditHabitScreen(existingHabit: state.extra as Habit),
+      ),
+      GoRoute(
+        path: '/habits/:id',
+        builder: (context, state) => HabitDetailsScreen(habitId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
-      GoRoute(path: '/health', builder: (context, state) => const HealthScreen()),
+      GoRoute(path: '/health', builder: (context, state) => const HealthOverviewScreen()),
+      GoRoute(path: '/health/measurements', builder: (context, state) => const HealthScreen()),
+      GoRoute(path: '/health/bp', builder: (context, state) => const BloodPressureScreen()),
+      GoRoute(path: '/health/bp/record', builder: (context, state) => const RecordBpScreen()),
+      GoRoute(path: '/health/risk-assessment', builder: (context, state) => const RiskAssessmentScreen()),
+      GoRoute(
+        path: '/health/risk-assessment/results',
+        builder: (context, state) => RiskResultsScreen(assessmentId: state.extra as String),
+      ),
+      GoRoute(path: '/health/risk-assessment/history', builder: (context, state) => const RiskAssessmentHistoryScreen()),
+      GoRoute(path: '/health/action-plan', builder: (context, state) => const HealthActionPlanScreen()),
+      GoRoute(path: '/health/education', builder: (context, state) => const HealthEducationScreen()),
+      GoRoute(path: '/health/reminders', builder: (context, state) => const HealthRemindersScreen()),
+      GoRoute(path: '/health/womens-health', builder: (context, state) => const WomensHealthScreen()),
+      GoRoute(path: '/health/womens-health/cycle', builder: (context, state) => const CycleScreen()),
       GoRoute(path: '/medication', builder: (context, state) => const MedicationScreen()),
       GoRoute(path: '/nutrition', builder: (context, state) => const NutritionScreen()),
       GoRoute(path: '/nutrition/add', builder: (context, state) => const AddMealScreen()),
@@ -86,7 +183,75 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/life-pulse', builder: (context, state) => const LifePulseScreen()),
       GoRoute(path: '/wellness', builder: (context, state) => const WellnessScreen()),
       GoRoute(path: '/planner', builder: (context, state) => const PlannerScreen()),
+      GoRoute(path: '/fitness', builder: (context, state) => const FitnessOverviewScreen()),
+      GoRoute(path: '/fitness/assessment', builder: (context, state) => const FitnessAssessmentScreen()),
+      GoRoute(path: '/fitness/exercises', builder: (context, state) => const ExerciseLibraryScreen()),
+      GoRoute(path: '/fitness/condition-recommendations', builder: (context, state) => const ConditionRecommendationsScreen()),
+      GoRoute(
+        path: '/fitness/exercises/:id',
+        builder: (context, state) => ExerciseDetailsScreen(exerciseId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/fitness/plans', builder: (context, state) => const WorkoutPlansScreen()),
+      GoRoute(
+        path: '/fitness/plans/builder',
+        builder: (context, state) => WorkoutPlanBuilderScreen(existingPlanId: state.extra as String?),
+      ),
+      GoRoute(
+        path: '/fitness/workout/active',
+        builder: (context, state) => ActiveWorkoutScreen(sessionId: state.extra as String),
+      ),
+      GoRoute(
+        path: '/fitness/workout/completion',
+        builder: (context, state) => WorkoutCompletionScreen(sessionId: state.extra as String),
+      ),
+      GoRoute(path: '/fitness/history', builder: (context, state) => const WorkoutHistoryScreen()),
+      GoRoute(path: '/fitness/reminders', builder: (context, state) => const FitnessRemindersScreen()),
+      GoRoute(path: '/shopping', builder: (context, state) => const ShoppingOverviewScreen()),
+      GoRoute(path: '/shopping/lists', builder: (context, state) => const ShoppingListsScreen()),
+      GoRoute(
+        path: '/shopping/lists/:id',
+        builder: (context, state) => ShoppingListDetailsScreen(listId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/shopping/scanner', builder: (context, state) => const ProductScannerScreen()),
+      GoRoute(
+        path: '/shopping/scanner/result/:barcode',
+        builder: (context, state) => ProductResultScreen(barcode: state.pathParameters['barcode']!),
+      ),
+      GoRoute(path: '/shopping/compare', builder: (context, state) => const ProductComparisonScreen()),
+      GoRoute(path: '/shopping/history', builder: (context, state) => const ShoppingHistoryScreen()),
+      GoRoute(path: '/shopping/settings', builder: (context, state) => const ShoppingSettingsScreen()),
       GoRoute(path: '/cycle', builder: (context, state) => const CycleScreen()),
+      GoRoute(path: '/cycle/check-in', builder: (context, state) => CycleDailyDetailsScreen()),
+      GoRoute(
+        path: '/cycle/log',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>?;
+          return LogPeriodScreen(
+            existingLogId: extra?['id'] as String?,
+            existingStart: extra?['start'] as DateTime?,
+            existingEnd: extra?['end'] as DateTime?,
+            existingNotes: extra?['notes'] as String?,
+          );
+        },
+      ),
+      GoRoute(path: '/cycle/calendar', builder: (context, state) => const CycleCalendarScreen()),
+      GoRoute(
+        path: '/cycle/day',
+        builder: (context, state) => CycleDailyDetailsScreen(date: state.extra as DateTime?),
+      ),
+      GoRoute(
+        path: '/cycle/symptoms',
+        builder: (context, state) => SymptomsScreen(date: state.extra as DateTime?),
+      ),
+      GoRoute(path: '/cycle/fertility', builder: (context, state) => const FertilityScreen()),
+      GoRoute(path: '/cycle/insights', builder: (context, state) => const CycleInsightsScreen()),
+      GoRoute(path: '/cycle/history', builder: (context, state) => const CycleHistoryScreen()),
+      GoRoute(
+        path: '/cycle/history/:id',
+        builder: (context, state) => CycleEntryDetailsScreen(cycleLogId: state.pathParameters['id']!),
+      ),
+      GoRoute(path: '/cycle/settings', builder: (context, state) => const CycleSettingsScreen()),
+      GoRoute(path: '/cycle/education', builder: (context, state) => const CycleEducationScreen()),
     ],
   );
 }

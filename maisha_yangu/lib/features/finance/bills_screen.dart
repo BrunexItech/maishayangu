@@ -131,7 +131,15 @@ class BillsScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.financeCouldNotLoadBills)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.financeCouldNotLoadBills,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(billsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -145,14 +153,22 @@ class _BillTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final isPaid = bill.status == 'paid';
+    final statusColor = isPaid ? AppColors.statusPositive : AppColors.statusWarning;
     return Card(
       child: ListTile(
-        title: Text(bill.title),
+        leading: CircleAvatar(
+          backgroundColor: statusColor.withValues(alpha: 0.12),
+          child: Icon(isPaid ? Icons.check_circle_outline : Icons.receipt_long_outlined, color: statusColor),
+        ),
+        title: Text(bill.title, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text(
           '${l10n.financeBillDueOn('${bill.dueDate.day}/${bill.dueDate.month}/${bill.dueDate.year}')} · '
           '${isPaid ? l10n.financeBillPaid : l10n.financeBillUnpaid}',
+          style: TextStyle(color: statusColor),
         ),
-        trailing: bill.amountMinor != null ? Text(formatMinorAsKsh(bill.amountMinor!)) : null,
+        trailing: bill.amountMinor != null
+            ? Text(formatMinorAsKsh(bill.amountMinor!), style: const TextStyle(fontWeight: FontWeight.bold))
+            : null,
         onLongPress: isPaid
             ? null
             : () async {

@@ -159,7 +159,15 @@ class _ReportsScreenState extends ConsumerState<ReportsScreen> {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => const Center(child: Text('Could not load report.')),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.reportsCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(transactionsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

@@ -76,4 +76,18 @@ class GoalsRepository {
     final response = await _apiClient.dio.get<Map<String, dynamic>>('/goals/$goalId/progress');
     return GoalProgress.fromJson(response.data!);
   }
+
+  /// §19 "link habits to goals" via the generic goal_links table.
+  Future<void> linkToGoal(String goalId, {required String linkedTable, required String linkedId}) {
+    return _apiClient.dio.post<dynamic>('/goals/$goalId/links', data: {'linkedTable': linkedTable, 'linkedId': linkedId});
+  }
+
+  Future<List<Map<String, dynamic>>> listGoalLinks(String goalId) async {
+    final response = await _apiClient.dio.get<List<dynamic>>('/goals/$goalId/links');
+    return response.data!.cast<Map<String, dynamic>>();
+  }
+
+  Future<void> deleteGoalLink(String goalId, String linkId) {
+    return _apiClient.dio.delete<dynamic>('/goals/$goalId/links/$linkId');
+  }
 }

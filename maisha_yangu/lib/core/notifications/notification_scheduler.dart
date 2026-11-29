@@ -71,6 +71,142 @@ class NotificationScheduler {
   Future<void> cancelBillReminder(String billId) {
     return _plugin.cancel(id: stableNotificationId('bill', billId));
   }
+
+  /// §18 cycle reminders. Wording is deliberately generic/discreet — never
+  /// "period" or "fertile window" in a notification body, since these can
+  /// show on a lock screen before the device is unlocked (§18: "avoid
+  /// exposing sensitive reproductive information on lock screens by
+  /// default").
+  static const _discreetTitle = 'Maisha Yangu';
+  static const _discreetBody = 'Your wellness reminder is ready.';
+
+  Future<void> scheduleCycleReminder({required String id, required DateTime fireAt}) async {
+    await init();
+    if (fireAt.isBefore(DateTime.now())) return;
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('cycle', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: tz.TZDateTime.from(fireAt, tz.local),
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('cycle', 'Wellness reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+  }
+
+  /// A recurring daily reminder (e.g. the check-in prompt) fired at the same
+  /// time every day via [DateTimeComponents.time] — flutter_local_notifications'
+  /// own repeat mechanism, not a manually re-scheduled one-shot.
+  Future<void> scheduleDailyCycleReminder({required String id, required int hour, required int minute}) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (first.isBefore(now)) first = first.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('cycle_daily', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('cycle', 'Wellness reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelCycleReminder(String id) => _plugin.cancel(id: stableNotificationId('cycle', id));
+
+  Future<void> cancelDailyCycleReminder(String id) => _plugin.cancel(id: stableNotificationId('cycle_daily', id));
+
+  /// Preventive Health module reminders — BP recording, screening,
+  /// action-plan and follow-up — reuse the same discreet wording and daily
+  /// repeat mechanism as the cycle reminders above rather than a second
+  /// notification system.
+  Future<void> scheduleHealthDailyReminder({required String id, required int hour, required int minute}) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (first.isBefore(now)) first = first.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('health_daily', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('health', 'Wellness reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelHealthDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('health_daily', id));
+
+  /// Fitness workout reminders (§13) — same discreet daily-repeat pattern.
+  Future<void> scheduleFitnessDailyReminder({required String id, required int hour, required int minute}) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (first.isBefore(now)) first = first.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('fitness_daily', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('fitness', 'Wellness reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelFitnessDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('fitness_daily', id));
+
+  /// Shopping budget alerts (§21) — one-shot, not a daily repeat, since
+  /// they fire in response to a budget threshold being reached rather than
+  /// on a schedule.
+  /// Habits & routines reminders (§15) — same discreet daily-repeat
+  /// pattern as every other module's reminders.
+  Future<void> scheduleHabitDailyReminder({required String id, required int hour, required int minute}) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (first.isBefore(now)) first = first.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('habit_daily', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('habits', 'Wellness reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelHabitDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('habit_daily', id));
+
+  Future<void> showShoppingBudgetAlert({required String id, required String title, required String body}) async {
+    await init();
+    await _plugin.show(
+      id: stableNotificationId('shopping_alert', id),
+      title: title,
+      body: body,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('shopping', 'Shopping budget alerts', importance: Importance.high),
+        iOS: DarwinNotificationDetails(),
+      ),
+    );
+  }
 }
 
 /// flutter_local_notifications ids are 32-bit ints; UUIDs aren't, so this

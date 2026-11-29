@@ -47,13 +47,16 @@ class PlannerScreen extends ConsumerWidget {
           if (tasks.isEmpty) {
             return EmptyState(icon: Icons.task_alt_outlined, message: l10n.plannerNoneYet);
           }
+          final colorScheme = Theme.of(context).colorScheme;
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.md),
             children: [
               ...open.map((task) => Card(
                     child: CheckboxListTile(
-                      title: Text(task.title),
+                      secondary: Icon(Icons.radio_button_unchecked, color: colorScheme.primary),
+                      title: Text(task.title, style: const TextStyle(fontWeight: FontWeight.w600)),
                       value: false,
+                      activeColor: colorScheme.primary,
                       onChanged: (_) async {
                         await ref.read(tasksRepositoryProvider).completeTask(task.id);
                         ref.invalidate(tasksListProvider);
@@ -61,17 +64,30 @@ class PlannerScreen extends ConsumerWidget {
                     ),
                   )),
               if (completed.isNotEmpty) ...[
-                const Divider(),
-                Text(l10n.plannerCompleted, style: Theme.of(context).textTheme.titleSmall),
-                ...completed.map((task) => ListTile(
-                      title: Text(task.title, style: const TextStyle(decoration: TextDecoration.lineThrough)),
+                const SizedBox(height: AppSpacing.md),
+                Text(l10n.plannerCompleted, style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold)),
+                const SizedBox(height: AppSpacing.xs),
+                ...completed.map((task) => Card(
+                      color: AppColors.softLavender,
+                      child: ListTile(
+                        leading: Icon(Icons.check_circle, color: AppColors.statusPositive),
+                        title: Text(task.title, style: const TextStyle(decoration: TextDecoration.lineThrough)),
+                      ),
                     )),
               ],
             ],
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.plannerCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.plannerCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(tasksListProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }

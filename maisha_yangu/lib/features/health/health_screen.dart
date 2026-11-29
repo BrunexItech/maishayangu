@@ -150,6 +150,11 @@ class HealthScreen extends ConsumerWidget {
         title: Text(l10n.healthTitle),
         actions: [
           IconButton(
+            icon: const Icon(Icons.female_outlined),
+            tooltip: l10n.womensHealthTitle,
+            onPressed: () => context.push('/health/womens-health'),
+          ),
+          IconButton(
             icon: const Icon(Icons.medication_outlined),
             tooltip: l10n.medicationTitle,
             onPressed: () => context.push('/medication'),
@@ -161,18 +166,29 @@ class HealthScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: PopupMenuButton<String>(
-        icon: const Icon(Icons.add),
-        onSelected: (value) {
-          if (value == 'bp') _addBp(context, ref);
-          if (value == 'glucose') _addGlucose(context, ref);
-          if (value == 'weight') _addWeight(context, ref);
-        },
-        itemBuilder: (context) => [
-          PopupMenuItem(value: 'bp', child: Text(l10n.healthBloodPressure)),
-          PopupMenuItem(value: 'glucose', child: Text(l10n.healthBloodGlucose)),
-          PopupMenuItem(value: 'weight', child: Text(l10n.healthWeight)),
-        ],
+      floatingActionButton: Builder(
+        builder: (context) => PopupMenuButton<String>(
+          tooltip: '',
+          onSelected: (value) {
+            if (value == 'bp') _addBp(context, ref);
+            if (value == 'glucose') _addGlucose(context, ref);
+            if (value == 'weight') _addWeight(context, ref);
+          },
+          itemBuilder: (context) => [
+            PopupMenuItem(value: 'bp', child: Text(l10n.healthBloodPressure)),
+            PopupMenuItem(value: 'glucose', child: Text(l10n.healthBloodGlucose)),
+            PopupMenuItem(value: 'weight', child: Text(l10n.healthWeight)),
+          ],
+          child: Material(
+            color: Theme.of(context).colorScheme.primary,
+            shape: const CircleBorder(),
+            elevation: 4,
+            child: const Padding(
+              padding: EdgeInsets.all(16),
+              child: Icon(Icons.add, color: Colors.white),
+            ),
+          ),
+        ),
       ),
       body: measurementsAsync.when(
         data: (measurements) {
@@ -186,7 +202,15 @@ class HealthScreen extends ConsumerWidget {
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text(l10n.healthCouldNotLoad)),
+        error: (error, stackTrace) => EmptyState(
+          icon: Icons.cloud_off_outlined,
+          message: l10n.healthCouldNotLoad,
+          action: OutlinedButton.icon(
+            onPressed: () => ref.invalidate(measurementsProvider),
+            icon: const Icon(Icons.refresh),
+            label: Text(l10n.commonRetry),
+          ),
+        ),
       ),
     );
   }
@@ -196,25 +220,83 @@ class _MeasurementTile extends StatelessWidget {
   const _MeasurementTile({required this.measurement});
   final HealthMeasurement measurement;
 
-  String get _subtitle {
+  String get _value {
     switch (measurement.type) {
       case 'bp':
-        return '${measurement.valueJson['systolic']}/${measurement.valueJson['diastolic']} mmHg';
+        return '${measurement.valueJson['systolic']}/${measurement.valueJson['diastolic']}';
       case 'glucose':
-        return '${measurement.valueJson['value']} mmol/L';
+        return '${measurement.valueJson['value']}';
       case 'weight':
-        return '${measurement.valueJson['value']} kg';
+        return '${measurement.valueJson['value']}';
       default:
         return '';
     }
   }
 
+  String get _unit {
+    switch (measurement.type) {
+      case 'bp':
+        return 'mmHg';
+      case 'glucose':
+        return 'mmol/L';
+      case 'weight':
+        return 'kg';
+      default:
+        return '';
+    }
+  }
+
+  IconData get _icon {
+    switch (measurement.type) {
+      case 'bp':
+        return Icons.favorite;
+      case 'glucose':
+        return Icons.water_drop;
+      case 'weight':
+        return Icons.monitor_weight_outlined;
+      default:
+        return Icons.monitor_heart_outlined;
+    }
+  }
+
+  String _label(AppLocalizations l10n) {
+    switch (measurement.type) {
+      case 'bp':
+        return l10n.healthBloodPressure;
+      case 'glucose':
+        return l10n.healthBloodGlucose;
+      case 'weight':
+        return l10n.healthWeight;
+      default:
+        return '';
+    }
+  }
+
+  Color _color(ColorScheme colorScheme) {
+    switch (measurement.type) {
+      case 'bp':
+        return AppColors.statusNegative;
+      case 'glucose':
+        return colorScheme.secondary;
+      default:
+        return colorScheme.primary;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final colorScheme = Theme.of(context).colorScheme;
+    final color = _color(colorScheme);
     return Card(
       child: ListTile(
-        title: Text(_subtitle),
+        leading: CircleAvatar(backgroundColor: color.withValues(alpha: 0.12), child: Icon(_icon, color: color)),
+        title: Text(_label(l10n), style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text('${measurement.measuredAt.day}/${measurement.measuredAt.month}/${measurement.measuredAt.year}'),
+        trailing: Text(
+          '$_value $_unit',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold, color: color),
+        ),
       ),
     );
   }

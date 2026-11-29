@@ -65,7 +65,7 @@ class ProfileScreen extends ConsumerWidget {
 
     await ref.read(privacyRepositoryProvider).deleteAccount();
     await ref.read(authRepositoryProvider).signOut();
-    if (context.mounted) context.go('/onboarding/language');
+    if (context.mounted) context.go('/onboarding/welcome');
   }
 
   @override
@@ -127,7 +127,7 @@ class ProfileScreen extends ConsumerWidget {
             title: Text(l10n.profileSignOut),
             onTap: () async {
               await ref.read(authRepositoryProvider).signOut();
-              if (context.mounted) context.go('/onboarding/language');
+              if (context.mounted) context.go('/onboarding/welcome');
             },
           ),
           ListTile(

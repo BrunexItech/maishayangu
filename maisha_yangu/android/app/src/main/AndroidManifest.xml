@@ -16,6 +16,13 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Shopping's Product Scanner only: a live camera preview to read a
+         product barcode. Requested at runtime by mobile_scanner, explained
+         in-app before the prompt (§33 "explain permissions"), and the
+         scanner screen always offers manual barcode entry as a fallback if
+         this is denied. -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
     <application
         android:label="Maisha Yangu"
         android:name="${applicationName}"
