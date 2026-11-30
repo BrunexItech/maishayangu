@@ -195,6 +195,30 @@ class NotificationScheduler {
 
   Future<void> cancelHabitDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('habit_daily', id));
 
+  /// §22 Goal/milestone/action-step/review reminders — same supportive,
+  /// discreet daily-repeat pattern as habit reminders, never exposing the
+  /// goal's title in the notification preview.
+  Future<void> scheduleGoalDailyReminder({required String id, required int hour, required int minute}) async {
+    await init();
+    final now = tz.TZDateTime.now(tz.local);
+    var first = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+    if (first.isBefore(now)) first = first.add(const Duration(days: 1));
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('goal_daily', id),
+      title: _discreetTitle,
+      body: _discreetBody,
+      scheduledDate: first,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('goals', 'Goal reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelGoalDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('goal_daily', id));
+
   Future<void> showShoppingBudgetAlert({required String id, required String title, required String body}) async {
     await init();
     await _plugin.show(

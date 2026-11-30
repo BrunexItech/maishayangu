@@ -29,9 +29,9 @@ class EmptyState extends StatelessWidget {
           constraints: const BoxConstraints(maxWidth: 420),
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.xl, horizontal: AppSpacing.lg),
           decoration: BoxDecoration(
-            color: AppColors.cardWhite,
+            color: AppColors.card(context),
             borderRadius: BorderRadius.circular(AppRadius.card),
-            border: Border.all(color: AppColors.border),
+            border: Border.all(color: AppColors.borderFor(context)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,

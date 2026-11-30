@@ -102,13 +102,15 @@ export function expandScheduledDates(frequency: HabitFrequency, fromIso: string,
   return dates;
 }
 
-export type GoalProgressMethod = "savingsGoal" | "milestones" | "userReported";
+export type GoalProgressMethod = "savingsGoal" | "milestones" | "userReported" | "numeric" | "completion";
 
 export interface GoalProgressInput {
   method: GoalProgressMethod;
   savingsGoal?: { currentMinor: number; targetMinor: number };
   milestones?: { completed: boolean; weight: number }[];
   userReportedFraction?: number; // 0..1
+  numeric?: { startingValue: number; currentValue: number; targetValue: number; direction: "increase" | "decrease" };
+  completion?: { completed: boolean };
 }
 
 /**
@@ -134,6 +136,24 @@ export function calculateGoalProgress(input: GoalProgressInput): { fraction: num
     }
     case "userReported":
       return { fraction: Math.max(0, Math.min(1, input.userReportedFraction ?? 0)), method: "userReported" };
+    // §25: a decreasing goal (e.g. "reduce debt to 0") measures progress as
+    // distance closed from the starting value, not distance from zero —
+    // using the plain increase formula here would invert the percentage.
+    case "numeric": {
+      const { startingValue, currentValue, targetValue, direction } = input.numeric!;
+      if (direction === "decrease") {
+        const span = startingValue - targetValue;
+        if (span <= 0) return { fraction: 0, method: "numeric" };
+        return { fraction: Math.max(0, Math.min(1, (startingValue - currentValue) / span)), method: "numeric" };
+      }
+      const span = targetValue - startingValue;
+      if (span <= 0) return { fraction: 0, method: "numeric" };
+      return { fraction: Math.max(0, Math.min(1, (currentValue - startingValue) / span)), method: "numeric" };
+    }
+    // Completion goals are boolean by nature (§25 "do not display misleading
+    // numerical progress") — fraction is only ever 0 or 1.
+    case "completion":
+      return { fraction: input.completion!.completed ? 1 : 0, method: "completion" };
   }
 }
 

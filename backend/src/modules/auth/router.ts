@@ -1,22 +1,27 @@
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
+import bcrypt from "bcryptjs";
 import { pool, withUserTransaction } from "../../core/db.js";
 import { ValidationError, UnauthorizedError } from "../../core/errors.js";
-import { issueOtp, verifyOtp } from "./otp.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "./tokens.js";
 import { createHash } from "node:crypto";
 import { requireAuth } from "./middleware.js";
 
-const requestOtpSchema = z.object({ phone: z.string().min(9).max(16) });
+const BCRYPT_ROUNDS = 12;
 
-const verifyOtpSchema = z.object({
-  phone: z.string().min(9).max(16),
-  code: z.string().length(6),
+const registerSchema = z.object({
+  email: z.string().email().max(254),
+  password: z.string().min(8).max(200),
+  // The 18+ age gate (§16.3 #1) is enforced by the users table check
+  // constraint too, so this is defence in depth, not the only enforcement point.
+  dateOfBirth: z.coerce.date(),
   deviceName: z.string().max(100).default("Unknown device"),
-  // Required only when the phone number has no existing account — the 18+ age
-  // gate (§16.3 #1) is enforced by the users table check constraint too, so this
-  // is defence in depth, not the only enforcement point.
-  dateOfBirth: z.coerce.date().optional(),
+});
+
+const loginSchema = z.object({
+  email: z.string().email().max(254),
+  password: z.string().min(1).max(200),
+  deviceName: z.string().max(100).default("Unknown device"),
 });
 
 const refreshSchema = z.object({ refreshToken: z.string() });
@@ -26,70 +31,81 @@ function hashToken(token: string): string {
 }
 
 export async function authRoutes(app: FastifyInstance): Promise<void> {
-  app.post("/auth/otp/request", async (req) => {
-    const { phone } = requestOtpSchema.parse(req.body);
+  app.post("/auth/register", async (req) => {
+    const body = registerSchema.parse(req.body);
+    const email = body.email.toLowerCase();
     const client = await pool.connect();
     try {
-      const code = await issueOtp(client, phone);
-      // TODO(§14.1): send via Africa's Talking. Never in production; this
-      // dev-only echo (log + response field) lets the app be exercised
-      // before an SMS provider is wired. devOtp is never present once
-      // NODE_ENV=production, so there's no code path that could leak a
-      // real code to the response in production.
-      if (process.env.NODE_ENV !== "production") {
-        app.log.info({ phone }, `[dev-only] OTP issued (not sent): ${code}`);
-        return { status: "sent", devOtp: code };
+      const { rows: existing } = await client.query<{ id: string }>("select id from users where email = $1", [email]);
+      if (existing.length > 0) {
+        throw new ValidationError("An account with this email already exists");
       }
-      return { status: "sent" };
+
+      const passwordHash = await bcrypt.hash(body.password, BCRYPT_ROUNDS);
+
+      let userId: string;
+      try {
+        const inserted = await client.query<{ id: string }>(
+          "insert into users (email, password_hash, date_of_birth) values ($1, $2, $3) returning id",
+          [email, passwordHash, body.dateOfBirth],
+        );
+        userId = inserted.rows[0]!.id;
+      } catch (error) {
+        if ((error as { message?: string }).message?.includes("users_age_gate")) {
+          throw new ValidationError("You must be 18 or older to use Maisha Yangu");
+        }
+        throw error;
+      }
+
+      // user_preferences/devices/refresh_tokens are all RLS-protected (§13.2);
+      // this connection has had no user context until the insert above, so
+      // every write against them from here on needs the session variable set
+      // first, or FORCE ROW LEVEL SECURITY rejects the write — see
+      // migrations/0000_app_role.sql.
+      await client.query("select set_config('app.current_user_id', $1, false)", [userId]);
+      await client.query("insert into user_preferences (user_id) values ($1)", [userId]);
+
+      const deviceInsert = await client.query<{ id: string }>(
+        "insert into devices (user_id, device_name) values ($1, $2) returning id",
+        [userId, body.deviceName],
+      );
+      const deviceId = deviceInsert.rows[0]!.id;
+
+      const accessToken = signAccessToken({ sub: userId, deviceId });
+      const refreshToken = signRefreshToken({ sub: userId, deviceId });
+      await client.query(
+        `insert into refresh_tokens (user_id, device_id, token_hash, expires_at)
+         values ($1, $2, $3, now() + interval '30 days')`,
+        [userId, deviceId, hashToken(refreshToken)],
+      );
+
+      return { accessToken, refreshToken, userId, deviceId };
     } finally {
       client.release();
     }
   });
 
-  app.post("/auth/otp/verify", async (req) => {
-    const body = verifyOtpSchema.parse(req.body);
+  app.post("/auth/login", async (req) => {
+    const body = loginSchema.parse(req.body);
+    const email = body.email.toLowerCase();
     const client = await pool.connect();
     try {
-      const ok = await verifyOtp(client, body.phone, body.code);
-      if (!ok) throw new UnauthorizedError("Incorrect or expired code");
-
-      let { rows: userRows } = await client.query<{ id: string }>(
-        "select id from users where phone = $1",
-        [body.phone],
+      const { rows } = await client.query<{ id: string; password_hash: string | null }>(
+        "select id, password_hash from users where email = $1",
+        [email],
       );
-
-      let userId = userRows[0]?.id;
-      let isNewUser = false;
-      if (!userId) {
-        if (!body.dateOfBirth) {
-          throw new ValidationError("dateOfBirth is required to create a new account (18+ age gate)");
-        }
-        try {
-          const inserted = await client.query<{ id: string }>(
-            "insert into users (phone, date_of_birth) values ($1, $2) returning id",
-            [body.phone, body.dateOfBirth],
-          );
-          userId = inserted.rows[0]!.id;
-          isNewUser = true;
-        } catch (error) {
-          if ((error as { message?: string }).message?.includes("users_age_gate")) {
-            throw new ValidationError("You must be 18 or older to use Maisha Yangu");
-          }
-          throw error;
-        }
+      const user = rows[0];
+      // Run bcrypt.compare even when there's no matching user/hash, against a
+      // fixed dummy hash, so a non-existent email doesn't respond measurably
+      // faster than a wrong password and leak which emails are registered.
+      const hashToCheck = user?.password_hash ?? "$2a$12$CwTycUXWue0Thq9StjUM0uJ8qK.YV9Y9Y9Y9Y9Y9Y9Y9Y9Y9Y9Y9";
+      const passwordOk = await bcrypt.compare(body.password, hashToCheck);
+      if (!user || !user.password_hash || !passwordOk) {
+        throw new UnauthorizedError("Incorrect email or password");
       }
+      const userId = user.id;
 
-      // user_preferences/devices/refresh_tokens are all RLS-protected (§13.2),
-      // and this connection has been operating outside any user context up to
-      // now (there was no user to scope to until the lookup/insert above).
-      // Every insert against them from here on needs the session variable set
-      // first, or FORCE ROW LEVEL SECURITY rejects the write — see
-      // migrations/0000_app_role.sql.
       await client.query("select set_config('app.current_user_id', $1, false)", [userId]);
-
-      if (isNewUser) {
-        await client.query("insert into user_preferences (user_id) values ($1)", [userId]);
-      }
 
       const deviceInsert = await client.query<{ id: string }>(
         "insert into devices (user_id, device_name) values ($1, $2) returning id",

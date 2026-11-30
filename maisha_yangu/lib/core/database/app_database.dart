@@ -399,6 +399,31 @@ class HabitModuleReminders extends Table {
   Set<Column> get primaryKey => {entityType, entityId};
 }
 
+/// §16 Personal Vision Board — kept local-only (images are local device
+/// files; there is no object storage configured for this app to sync them
+/// through), unlike the rest of Goals data which is backend-authoritative.
+class VisionBoards extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text()();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class VisionBoardElements extends Table {
+  TextColumn get id => text()();
+  TextColumn get boardId => text()();
+  TextColumn get type => text()(); // image|goal|text
+  TextColumn get contentJson => text().withDefault(const Constant('{}'))();
+  IntColumn get position => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 @DriftDatabase(tables: [
   LocalTransactions,
   OutboxTransactions,
@@ -423,6 +448,8 @@ class HabitModuleReminders extends Table {
   ShoppingPurchaseLinks,
   RoutineExecutions,
   HabitModuleReminders,
+  VisionBoards,
+  VisionBoardElements,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -432,7 +459,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -472,6 +499,10 @@ class AppDatabase extends _$AppDatabase {
           if (from < 6) {
             await m.createTable(routineExecutions);
             await m.createTable(habitModuleReminders);
+          }
+          if (from < 7) {
+            await m.createTable(visionBoards);
+            await m.createTable(visionBoardElements);
           }
         },
       );

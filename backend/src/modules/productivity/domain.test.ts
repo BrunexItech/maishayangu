@@ -113,4 +113,35 @@ describe("goal progress calculation (§11.2 — method MUST be shown)", () => {
     expect(calculateGoalProgress({ method: "userReported", userReportedFraction: 1.4 }).fraction).toBe(1);
     expect(calculateGoalProgress({ method: "userReported", userReportedFraction: -0.2 }).fraction).toBe(0);
   });
+
+  it("computes increasing numeric progress (e.g. saving toward a target)", () => {
+    const result = calculateGoalProgress({
+      method: "numeric",
+      numeric: { startingValue: 0, currentValue: 25000, targetValue: 100000, direction: "increase" },
+    });
+    expect(result.fraction).toBe(0.25);
+    expect(result.method).toBe("numeric");
+  });
+
+  it("computes decreasing numeric progress as distance closed, not distance from zero (§25)", () => {
+    const result = calculateGoalProgress({
+      method: "numeric",
+      numeric: { startingValue: 100000, currentValue: 60000, targetValue: 0, direction: "decrease" },
+    });
+    expect(result.fraction).toBe(0.4);
+  });
+
+  it("never divides by zero when a numeric goal's starting value equals its target", () => {
+    expect(
+      calculateGoalProgress({
+        method: "numeric",
+        numeric: { startingValue: 50, currentValue: 50, targetValue: 50, direction: "increase" },
+      }).fraction,
+    ).toBe(0);
+  });
+
+  it("completion goals are strictly boolean, never a fabricated percentage", () => {
+    expect(calculateGoalProgress({ method: "completion", completion: { completed: false } }).fraction).toBe(0);
+    expect(calculateGoalProgress({ method: "completion", completion: { completed: true } }).fraction).toBe(1);
+  });
 });

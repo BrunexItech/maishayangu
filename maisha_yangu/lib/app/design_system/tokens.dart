@@ -26,10 +26,23 @@ class AppColors {
   static const backgroundLight = Color(0xFFF8F7FC); // Main Background
   static const backgroundDark = Color(0xFF14181A); // dark mode isn't in the spec; kept as the prior neutral until one is authorized
   static const cardWhite = Color(0xFFFFFFFF);
+  static const cardDark = Color(0xFF1E2328); // dark mode card surface, one step up from backgroundDark so cards stay visually distinct
   static const textLight = Color(0xFF303044); // Main Text
   static const textDark = Color(0xFFEDEFEC); // dark mode counterpart, not in the spec
   static const textSecondary = Color(0xFF666680);
+  static const textSecondaryDark = Color(0xFF9A9FAE); // dark mode counterpart for secondary text
   static const border = Color(0xFFE8E5F2);
+  static const borderDark = Color(0xFF2E343B); // dark mode counterpart for hairline borders
+
+  /// Every widget that used to hard-code [cardWhite]/[textLight]/[border]
+  /// regardless of theme (the cause of invisible text in dark mode — a dark
+  /// background combined with a light-mode-only color) should go through
+  /// these instead, so it automatically flips with the active brightness.
+  static bool _isDark(BuildContext context) => Theme.of(context).brightness == Brightness.dark;
+  static Color card(BuildContext context) => _isDark(context) ? cardDark : cardWhite;
+  static Color borderFor(BuildContext context) => _isDark(context) ? borderDark : border;
+  static Color textPrimary(BuildContext context) => _isDark(context) ? textDark : textLight;
+  static Color textSecondaryFor(BuildContext context) => _isDark(context) ? textSecondaryDark : textSecondary;
 
   // Module-specific accent colors — card backgrounds and subtle highlights
   // only (§3 of the spec); purple stays the primary action color everywhere.

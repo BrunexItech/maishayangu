@@ -157,7 +157,7 @@ class _CalendarGrid extends StatelessWidget {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text('${day.day}', style: TextStyle(color: isSelected ? AppColors.deepPurple : AppColors.textLight)),
+                Text('${day.day}', style: TextStyle(color: isSelected ? AppColors.deepPurple : AppColors.textPrimary(context))),
                 if (fill != null) Container(margin: const EdgeInsets.only(top: 2), width: 6, height: 6, decoration: BoxDecoration(color: fill, shape: BoxShape.circle)),
               ],
             ),

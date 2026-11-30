@@ -101,10 +101,10 @@ class _CycleWheelState extends State<CycleWheel> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(l10n.cycleWheelCycleDay.toUpperCase(), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondary)),
+                    Text(l10n.cycleWheelCycleDay.toUpperCase(), style: Theme.of(context).textTheme.labelSmall?.copyWith(color: AppColors.textSecondaryFor(context))),
                     Text(
                       '${info.cycleDay}',
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.textLight),
+                      style: Theme.of(context).textTheme.displaySmall?.copyWith(fontWeight: FontWeight.bold, color: AppColors.textPrimary(context)),
                     ),
                     Text(
                       labelForCyclePhase(_tappedPhase ?? info.phase, l10n),
@@ -223,10 +223,10 @@ class _PlaceholderWheel extends StatelessWidget {
                 child: CircularProgressIndicator(
                   value: 1,
                   strokeWidth: size * 0.11,
-                  color: AppColors.border,
+                  color: AppColors.borderFor(context),
                 ),
               ),
-              Icon(Icons.water_drop_outlined, size: size * 0.22, color: AppColors.textSecondary),
+              Icon(Icons.water_drop_outlined, size: size * 0.22, color: AppColors.textSecondaryFor(context)),
             ],
           ),
         ),

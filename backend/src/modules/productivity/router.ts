@@ -2,14 +2,21 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
 import {
+  createActionStepSchema,
   createGoalLinkSchema,
   createGoalSchema,
   createHabitSchema,
   createMilestoneSchema,
+  createReflectionSchema,
   createRoutineSchema,
   createTaskSchema,
   logHabitSchema,
+  recordGoalProgressSchema,
+  updateActionStepSchema,
+  updateGoalSchema,
   updateHabitSchema,
+  updateMilestoneSchema,
+  updateReflectionSchema,
   updateRoutineSchema,
   updateUserReportedProgressSchema,
 } from "./schemas.js";
@@ -262,23 +269,34 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     });
   });
 
-  // --- Goals (§11.2) --------------------------------------------------------
+  // --- Goals (§11.2, Goals & Personal Growth module) ------------------------
 
   app.post("/goals", async (req) => {
     const body = createGoalSchema.parse(req.body);
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        `insert into goals (user_id, title, category, description, target_date, priority, progress_method, linked_savings_goal_id)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
+        `insert into goals (
+           user_id, title, category, description, reason, goal_type, target_date, priority,
+           progress_method, linked_savings_goal_id, starting_value, target_value, current_value,
+           unit, direction, is_private
+         ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) returning *`,
         [
           req.userId,
           body.title,
           body.category ?? null,
           body.description ?? null,
+          body.reason ?? null,
+          body.goalType,
           body.targetDate ?? null,
           body.priority,
           body.progressMethod,
           body.linkedSavingsGoalId ?? null,
+          body.startingValue ?? null,
+          body.targetValue ?? null,
+          body.currentValue ?? body.startingValue ?? null,
+          body.unit ?? null,
+          body.direction,
+          body.isPrivate,
         ],
       );
       return rows[0];
@@ -286,19 +304,90 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
   });
 
   app.get("/goals", async (req) => {
+    const { status } = req.query as { status?: string };
     return withUserTransaction(req.userId!, async (client) => {
+      if (status) {
+        const { rows } = await client.query(
+          "select * from goals where user_id = $1 and status = $2 order by created_at desc",
+          [req.userId, status],
+        );
+        return rows;
+      }
       const { rows } = await client.query(
-        "select * from goals where user_id = $1 and status != 'archived' order by created_at",
+        "select * from goals where user_id = $1 and status != 'archived' order by created_at desc",
         [req.userId],
       );
       return rows;
     });
   });
 
+  app.get("/goals/:goalId", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from goals where id = $1 and user_id = $2", [goalId, req.userId]);
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.patch("/goals/:goalId", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    const body = updateGoalSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update goals set
+           title = coalesce($1, title),
+           category = coalesce($2, category),
+           description = coalesce($3, description),
+           reason = coalesce($4, reason),
+           target_date = case when $5::boolean then $6 else target_date end,
+           priority = coalesce($7, priority),
+           status = coalesce($8, status),
+           starting_value = coalesce($9, starting_value),
+           target_value = coalesce($10, target_value),
+           unit = coalesce($11, unit),
+           direction = coalesce($12, direction),
+           is_private = coalesce($13, is_private),
+           completed_at = case when $8 = 'completed' then now() when $8 is not null then null else completed_at end,
+           archived_at = case when $8 = 'archived' then now() else archived_at end,
+           updated_at = now()
+         where id = $14 and user_id = $15 returning *`,
+        [
+          body.title ?? null,
+          body.category ?? null,
+          body.description ?? null,
+          body.reason ?? null,
+          body.targetDate !== undefined,
+          body.targetDate ?? null,
+          body.priority ?? null,
+          body.status ?? null,
+          body.startingValue ?? null,
+          body.targetValue ?? null,
+          body.unit ?? null,
+          body.direction ?? null,
+          body.isPrivate ?? null,
+          goalId,
+          req.userId,
+        ],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/goals/:goalId", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from goals where id = $1 and user_id = $2", [goalId, req.userId]);
+      return { deleted: true };
+    });
+  });
+
   app.get("/goals/:goalId/milestones", async (req) => {
     const { goalId } = req.params as { goalId: string };
     return withUserTransaction(req.userId!, async (client) => {
-      const { rows } = await client.query("select * from goal_milestones where goal_id = $1", [goalId]);
+      const { rows } = await client.query(
+        "select * from goal_milestones where goal_id = $1 order by position, created_at",
+        [goalId],
+      );
       return rows;
     });
   });
@@ -308,10 +397,43 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     const body = createMilestoneSchema.parse(req.body);
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        "insert into goal_milestones (goal_id, title, weight) values ($1,$2,$3) returning *",
-        [goalId, body.title, body.weight],
+        `insert into goal_milestones (goal_id, title, description, due_date, weight, notes)
+         values ($1,$2,$3,$4,$5,$6) returning *`,
+        [goalId, body.title, body.description ?? null, body.dueDate ?? null, body.weight, body.notes ?? null],
       );
       return rows[0];
+    });
+  });
+
+  app.patch("/goals/:goalId/milestones/:milestoneId", async (req) => {
+    const { milestoneId } = req.params as { goalId: string; milestoneId: string };
+    const body = updateMilestoneSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update goal_milestones set
+           title = coalesce($1, title),
+           description = coalesce($2, description),
+           due_date = case when $3::boolean then $4 else due_date end,
+           weight = coalesce($5, weight),
+           notes = coalesce($6, notes),
+           status = coalesce($7, status),
+           position = coalesce($8, position),
+           completed_at = case when $7 = 'completed' then now() when $7 is not null then null else completed_at end,
+           updated_at = now()
+         where id = $9 returning *`,
+        [
+          body.title ?? null,
+          body.description ?? null,
+          body.dueDate !== undefined,
+          body.dueDate ?? null,
+          body.weight ?? null,
+          body.notes ?? null,
+          body.status ?? null,
+          body.position ?? null,
+          milestoneId,
+        ],
+      );
+      return rows[0] ?? { error: "not_found" };
     });
   });
 
@@ -319,12 +441,91 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     const { milestoneId } = req.params as { goalId: string; milestoneId: string };
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        "update goal_milestones set completed_at = now() where id = $1 returning *",
+        "update goal_milestones set completed_at = now(), status = 'completed' where id = $1 returning *",
         [milestoneId],
       );
       return rows[0];
     });
   });
+
+  app.delete("/goals/:goalId/milestones/:milestoneId", async (req) => {
+    const { milestoneId } = req.params as { goalId: string; milestoneId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from goal_milestones where id = $1", [milestoneId]);
+      return { deleted: true };
+    });
+  });
+
+  // --- Goal action steps -----------------------------------------------------
+
+  app.get("/goals/:goalId/action-steps", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from goal_action_steps where goal_id = $1 order by position, created_at",
+        [goalId],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/goals/:goalId/action-steps", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    const body = createActionStepSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into goal_action_steps (goal_id, title, description, due_date, priority, duration_minutes, notes)
+         values ($1,$2,$3,$4,$5,$6,$7) returning *`,
+        [goalId, body.title, body.description ?? null, body.dueDate ?? null, body.priority, body.durationMinutes ?? null, body.notes ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  app.patch("/goals/:goalId/action-steps/:stepId", async (req) => {
+    const { stepId } = req.params as { goalId: string; stepId: string };
+    const body = updateActionStepSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update goal_action_steps set
+           title = coalesce($1, title),
+           description = coalesce($2, description),
+           due_date = case when $3::boolean then $4 else due_date end,
+           priority = coalesce($5, priority),
+           status = coalesce($6, status),
+           duration_minutes = case when $7::boolean then $8 else duration_minutes end,
+           notes = coalesce($9, notes),
+           position = coalesce($10, position),
+           completed_at = case when $6 = 'completed' then now() when $6 is not null then null else completed_at end,
+           updated_at = now()
+         where id = $11 returning *`,
+        [
+          body.title ?? null,
+          body.description ?? null,
+          body.dueDate !== undefined,
+          body.dueDate ?? null,
+          body.priority ?? null,
+          body.status ?? null,
+          body.durationMinutes !== undefined,
+          body.durationMinutes ?? null,
+          body.notes ?? null,
+          body.position ?? null,
+          stepId,
+        ],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/goals/:goalId/action-steps/:stepId", async (req) => {
+    const { stepId } = req.params as { goalId: string; stepId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from goal_action_steps where id = $1", [stepId]);
+      return { deleted: true };
+    });
+  });
+
+  // --- Goal progress (numeric history + user-reported fraction) -------------
 
   app.put("/goals/:goalId/progress", async (req) => {
     const { goalId } = req.params as { goalId: string };
@@ -338,7 +539,45 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     });
   });
 
-  // §11.2: always returns which calculation method produced the number.
+  // §14: mode is explicit from the client — "setValue" replaces current_value,
+  // "increment" adds to it — so the server never has to guess the user's intent.
+  app.post("/goals/:goalId/progress-updates", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    const body = recordGoalProgressSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows: goalRows } = await client.query(
+        "select current_value from goals where id = $1 and user_id = $2",
+        [goalId, req.userId],
+      );
+      if (goalRows.length === 0) return { error: "not_found" };
+      const previous = Number(goalRows[0].current_value ?? 0);
+      const newValue = body.mode === "setValue" ? body.amount : previous + body.amount;
+      const changeAmount = body.mode === "increment" ? body.amount : newValue - previous;
+
+      const { rows: updated } = await client.query(
+        "update goals set current_value = $1, updated_at = now() where id = $2 returning *",
+        [newValue, goalId],
+      );
+      await client.query(
+        "insert into goal_progress_updates (goal_id, value, change_amount, note, occurred_on) values ($1,$2,$3,$4, coalesce($5, current_date))",
+        [goalId, newValue, changeAmount, body.note ?? null, body.occurredOn ?? null],
+      );
+      return updated[0];
+    });
+  });
+
+  app.get("/goals/:goalId/progress-updates", async (req) => {
+    const { goalId } = req.params as { goalId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from goal_progress_updates where goal_id = $1 order by occurred_on desc, created_at desc",
+        [goalId],
+      );
+      return rows;
+    });
+  });
+
+  // §11.2/§25: always returns which calculation method produced the number.
   app.get("/goals/:goalId/progress", async (req) => {
     const { goalId } = req.params as { goalId: string };
     return withUserTransaction(req.userId!, async (client) => {
@@ -369,7 +608,80 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
         });
       }
 
+      if (goal.progress_method === "numeric") {
+        return calculateGoalProgress({
+          method: "numeric",
+          numeric: {
+            startingValue: Number(goal.starting_value ?? 0),
+            currentValue: Number(goal.current_value ?? goal.starting_value ?? 0),
+            targetValue: Number(goal.target_value ?? 0),
+            direction: goal.direction,
+          },
+        });
+      }
+
+      if (goal.progress_method === "completion") {
+        return calculateGoalProgress({ method: "completion", completion: { completed: goal.status === "completed" } });
+      }
+
       return calculateGoalProgress({ method: "userReported", userReportedFraction: Number(goal.user_reported_fraction) });
+    });
+  });
+
+  // --- Personal Growth Journal (goal reflections) ----------------------------
+
+  app.get("/goal-reflections", async (req) => {
+    const { goalId } = req.query as { goalId?: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      if (goalId) {
+        const { rows } = await client.query(
+          "select * from goal_reflections where user_id = $1 and goal_id = $2 order by occurred_on desc, created_at desc",
+          [req.userId, goalId],
+        );
+        return rows;
+      }
+      const { rows } = await client.query(
+        "select * from goal_reflections where user_id = $1 order by occurred_on desc, created_at desc",
+        [req.userId],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/goal-reflections", async (req) => {
+    const body = createReflectionSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into goal_reflections (user_id, goal_id, milestone_id, title, body, tags, occurred_on)
+         values ($1,$2,$3,$4,$5,$6, coalesce($7, current_date)) returning *`,
+        [req.userId, body.goalId ?? null, body.milestoneId ?? null, body.title ?? null, body.body, JSON.stringify(body.tags), body.occurredOn ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  app.patch("/goal-reflections/:reflectionId", async (req) => {
+    const { reflectionId } = req.params as { reflectionId: string };
+    const body = updateReflectionSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update goal_reflections set
+           title = coalesce($1, title),
+           body = coalesce($2, body),
+           tags = coalesce($3, tags),
+           updated_at = now()
+         where id = $4 and user_id = $5 returning *`,
+        [body.title ?? null, body.body ?? null, body.tags ? JSON.stringify(body.tags) : null, reflectionId, req.userId],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/goal-reflections/:reflectionId", async (req) => {
+    const { reflectionId } = req.params as { reflectionId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from goal_reflections where id = $1 and user_id = $2", [reflectionId, req.userId]);
+      return { deleted: true };
     });
   });
 

@@ -75,19 +75,101 @@ export const createGoalSchema = z.object({
   title: z.string().min(1).max(200),
   category: z.string().max(100).optional(),
   description: z.string().max(1000).optional(),
+  reason: z.string().max(1000).optional(),
+  goalType: z.enum(["numeric", "milestone", "completion", "habitLinked", "custom"]).default("custom"),
   targetDate: z.coerce.date().optional(),
-  priority: z.string().max(50).default("normal"),
-  progressMethod: z.enum(["savingsGoal", "milestones", "userReported"]).default("userReported"),
+  startDate: z.coerce.date().optional(),
+  priority: z.enum(["low", "medium", "high"]).default("medium"),
+  progressMethod: z.enum(["savingsGoal", "milestones", "userReported", "numeric", "completion"]).default("userReported"),
   linkedSavingsGoalId: z.string().uuid().optional(),
+  startingValue: z.number().optional(),
+  targetValue: z.number().optional(),
+  currentValue: z.number().optional(),
+  unit: z.string().max(50).optional(),
+  direction: z.enum(["increase", "decrease"]).default("increase"),
+  isPrivate: z.boolean().default(true),
+});
+
+export const updateGoalSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  category: z.string().max(100).optional(),
+  description: z.string().max(1000).optional(),
+  reason: z.string().max(1000).optional(),
+  targetDate: z.coerce.date().nullable().optional(),
+  priority: z.enum(["low", "medium", "high"]).optional(),
+  status: z.enum(["active", "paused", "completed", "archived"]).optional(),
+  startingValue: z.number().optional(),
+  targetValue: z.number().optional(),
+  unit: z.string().max(50).optional(),
+  direction: z.enum(["increase", "decrease"]).optional(),
+  isPrivate: z.boolean().optional(),
 });
 
 export const createMilestoneSchema = z.object({
   title: z.string().min(1).max(200),
+  description: z.string().max(1000).optional(),
+  dueDate: z.coerce.date().optional(),
   weight: z.number().min(0).default(0),
+  notes: z.string().max(1000).optional(),
+});
+
+export const updateMilestoneSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).optional(),
+  dueDate: z.coerce.date().nullable().optional(),
+  weight: z.number().min(0).optional(),
+  notes: z.string().max(1000).optional(),
+  status: z.enum(["upcoming", "in_progress", "completed"]).optional(),
+  position: z.number().int().optional(),
 });
 
 export const updateUserReportedProgressSchema = z.object({
   fraction: z.number().min(0).max(1),
+});
+
+// §14: the client must say explicitly whether a value is a new total or an
+// incremental change — the server never guesses, per the spec's own warning
+// against silently misinterpreting an update.
+export const recordGoalProgressSchema = z.object({
+  mode: z.enum(["setValue", "increment"]),
+  amount: z.number(),
+  note: z.string().max(1000).optional(),
+  occurredOn: z.coerce.date().optional(),
+});
+
+export const createActionStepSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(1000).optional(),
+  dueDate: z.coerce.date().optional(),
+  priority: z.enum(["low", "normal", "high"]).default("normal"),
+  durationMinutes: z.number().int().positive().optional(),
+  notes: z.string().max(1000).optional(),
+});
+
+export const updateActionStepSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).optional(),
+  dueDate: z.coerce.date().nullable().optional(),
+  priority: z.enum(["low", "normal", "high"]).optional(),
+  status: z.enum(["pending", "completed"]).optional(),
+  durationMinutes: z.number().int().positive().nullable().optional(),
+  notes: z.string().max(1000).optional(),
+  position: z.number().int().optional(),
+});
+
+export const createReflectionSchema = z.object({
+  goalId: z.string().uuid().optional(),
+  milestoneId: z.string().uuid().optional(),
+  title: z.string().max(200).optional(),
+  body: z.string().min(1).max(5000),
+  tags: z.array(z.string().max(50)).default([]),
+  occurredOn: z.coerce.date().optional(),
+});
+
+export const updateReflectionSchema = z.object({
+  title: z.string().max(200).optional(),
+  body: z.string().min(1).max(5000).optional(),
+  tags: z.array(z.string().max(50)).optional(),
 });
 
 export const createTaskSchema = z.object({

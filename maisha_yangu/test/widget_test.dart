@@ -31,7 +31,7 @@ void main() {
     expect(find.text('Create Account'), findsOneWidget);
   });
 
-  testWidgets('Tapping Sign In reaches the phone-entry screen', (tester) async {
+  testWidgets('Tapping Sign In reaches the email/password sign-in screen', (tester) async {
     await tester.pumpWidget(const ProviderScope(child: MaishaYanguApp()));
     await _pumpPastLandingSpinner(tester);
 
@@ -40,7 +40,8 @@ void main() {
     await tester.tap(find.text('Sign In'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Enter your phone number'), findsOneWidget);
+    expect(find.text('Email address'), findsOneWidget);
+    expect(find.text('Password'), findsOneWidget);
   });
 
   testWidgets('The language toggle on the landing screen switches to Kiswahili', (tester) async {

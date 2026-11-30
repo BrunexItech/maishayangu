@@ -38,7 +38,25 @@ import '../../features/cycle/cycle_settings_screen.dart';
 import '../../features/cycle/fertility_screen.dart';
 import '../../features/cycle/log_period_screen.dart';
 import '../../features/cycle/symptoms_screen.dart';
+import '../../features/goals/archived_goals_screen.dart';
+import '../../features/goals/completed_goals_screen.dart';
+import '../../features/goals/create_edit_goal_screen.dart';
+import '../../features/goals/data/goals_repository.dart';
+import '../../features/goals/domain/goal_templates.dart';
+import '../../features/goals/goal_action_plan_screen.dart';
+import '../../features/goals/goal_calendar_screen.dart';
+import '../../features/goals/goal_categories_screen.dart';
+import '../../features/goals/goal_details_screen.dart';
+import '../../features/goals/goal_insights_screen.dart';
+import '../../features/goals/goal_milestones_screen.dart';
+import '../../features/goals/goal_progress_update_screen.dart';
+import '../../features/goals/goal_reminders_screen.dart';
+import '../../features/goals/goal_templates_screen.dart';
 import '../../features/goals/goals_screen.dart';
+import '../../features/goals/my_goals_screen.dart';
+import '../../features/goals/personal_growth_journal_screen.dart';
+import '../../features/goals/vision_board_detail_screen.dart';
+import '../../features/goals/vision_boards_screen.dart';
 import '../../features/habits/habits_screen.dart';
 import '../../features/habits/create_edit_habit_screen.dart';
 import '../../features/habits/data/habits_repository.dart';
@@ -75,8 +93,7 @@ import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/planner/planner_screen.dart';
 import '../../features/wellness/wellness_screen.dart';
 import '../../features/onboarding/language_screen.dart';
-import '../../features/onboarding/otp_verify_screen.dart';
-import '../../features/onboarding/phone_entry_screen.dart';
+import '../../features/onboarding/auth_credentials_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
 import 'home_shell.dart';
 
@@ -93,18 +110,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
         path: '/onboarding/phone',
         builder: (context, state) {
           final extra = state.extra as Map<String, Object?>?;
-          return PhoneEntryScreen(isSignUp: extra?['isSignUp'] as bool? ?? false);
-        },
-      ),
-      GoRoute(
-        path: '/onboarding/otp',
-        builder: (context, state) {
-          final extra = state.extra as Map<String, Object?>;
-          return OtpVerifyScreen(
-            phone: extra['phone'] as String,
-            dateOfBirth: extra['dateOfBirth'] as DateTime,
-            devOtp: extra['devOtp'] as String?,
-          );
+          return AuthCredentialsScreen(isSignUp: extra?['isSignUp'] as bool? ?? false);
         },
       ),
       GoRoute(path: '/home', builder: (context, state) => const HomeShell()),
@@ -151,6 +157,62 @@ GoRouter buildAppRouter({required String initialLocation}) {
         builder: (context, state) => HabitDetailsScreen(habitId: state.pathParameters['id']!),
       ),
       GoRoute(path: '/goals', builder: (context, state) => const GoalsScreen()),
+      GoRoute(path: '/goals/all', builder: (context, state) => const MyGoalsScreen()),
+      GoRoute(path: '/goals/categories', builder: (context, state) => const GoalCategoriesScreen()),
+      GoRoute(path: '/goals/calendar', builder: (context, state) => const GoalCalendarScreen()),
+      GoRoute(path: '/goals/insights', builder: (context, state) => const GoalInsightsScreen()),
+      GoRoute(path: '/goals/templates', builder: (context, state) => const GoalTemplatesScreen()),
+      GoRoute(path: '/goals/completed', builder: (context, state) => const CompletedGoalsScreen()),
+      GoRoute(path: '/goals/archived', builder: (context, state) => const ArchivedGoalsScreen()),
+      GoRoute(path: '/goals/vision-board', builder: (context, state) => const VisionBoardsScreen()),
+      GoRoute(
+        path: '/goals/vision-board/:id',
+        builder: (context, state) => VisionBoardDetailScreen(boardId: state.pathParameters['id']!, boardName: state.extra as String? ?? ''),
+      ),
+      GoRoute(
+        path: '/goals/journal',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>?;
+          return PersonalGrowthJournalScreen(goalId: extra?['goalId'] as String?);
+        },
+      ),
+      GoRoute(
+        path: '/goals/add',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>?;
+          return CreateEditGoalScreen(
+            template: extra?['template'] as GoalTemplate?,
+            initialCategoryId: extra?['categoryId'] as String?,
+          );
+        },
+      ),
+      GoRoute(
+        path: '/goals/:id/edit',
+        builder: (context, state) => CreateEditGoalScreen(existingGoal: state.extra as Goal),
+      ),
+      GoRoute(
+        path: '/goals/:id/milestones',
+        builder: (context, state) => GoalMilestonesScreen(goalId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/goals/:id/action-plan',
+        builder: (context, state) => GoalActionPlanScreen(goalId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/goals/:id/progress-update',
+        builder: (context, state) => GoalProgressUpdateScreen(goal: state.extra as Goal),
+      ),
+      GoRoute(
+        path: '/goals/:id/reminders',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>;
+          return GoalRemindersScreen(goalId: state.pathParameters['id']!, goalTitle: extra['title'] as String);
+        },
+      ),
+      GoRoute(
+        path: '/goals/:id',
+        builder: (context, state) => GoalDetailsScreen(goalId: state.pathParameters['id']!),
+      ),
       GoRoute(path: '/health', builder: (context, state) => const HealthOverviewScreen()),
       GoRoute(path: '/health/measurements', builder: (context, state) => const HealthScreen()),
       GoRoute(path: '/health/bp', builder: (context, state) => const BloodPressureScreen()),

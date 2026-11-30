@@ -33,10 +33,10 @@ class AppTheme {
       // as "defined" without the heavier drop shadow a higher elevation adds.
       cardTheme: CardThemeData(
         elevation: 0,
-        color: AppColors.cardWhite,
+        color: isDark ? AppColors.cardDark : AppColors.cardWhite,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AppRadius.card),
-          side: const BorderSide(color: AppColors.border),
+          side: BorderSide(color: isDark ? AppColors.borderDark : AppColors.border),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(

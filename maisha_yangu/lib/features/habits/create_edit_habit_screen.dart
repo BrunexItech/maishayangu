@@ -131,11 +131,11 @@ class _CreateEditHabitScreenState extends ConsumerState<CreateEditHabitScreen> {
                   child: Container(
                     padding: const EdgeInsets.all(AppSpacing.sm),
                     decoration: BoxDecoration(
-                      color: _icon == id ? AppColors.softLavender : AppColors.cardWhite,
-                      border: Border.all(color: _icon == id ? AppColors.primary : AppColors.border),
+                      color: _icon == id ? AppColors.softLavender : AppColors.card(context),
+                      border: Border.all(color: _icon == id ? AppColors.primary : AppColors.borderFor(context)),
                       borderRadius: BorderRadius.circular(AppRadius.control),
                     ),
-                    child: Icon(habitIconFor(id), color: _icon == id ? AppColors.primary : AppColors.textSecondary),
+                    child: Icon(habitIconFor(id), color: _icon == id ? AppColors.primary : AppColors.textSecondaryFor(context)),
                   ),
                 ),
             ],

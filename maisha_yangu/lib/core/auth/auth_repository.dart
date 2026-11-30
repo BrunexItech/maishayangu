@@ -9,51 +9,54 @@ class AuthException implements Exception {
   String toString() => message;
 }
 
-/// §4.1: phone-OTP sign-up/sign-in and sign-out, talking to
-/// backend/src/modules/auth/router.ts. Never holds or logs an OTP itself —
-/// that lives server-side only.
+/// Standard email + password sign-up/sign-in and sign-out, talking to
+/// backend/src/modules/auth/router.ts. The password itself never touches
+/// local storage — only the resulting access/refresh tokens do.
 class AuthRepository {
   AuthRepository(this._apiClient, this._tokenStore);
 
   final ApiClient _apiClient;
   final SecureTokenStore _tokenStore;
 
-  /// Returns the dev-only OTP code when the backend has no real SMS
-  /// provider wired up yet (NODE_ENV != production there) — never present
-  /// once a real one is, so there is no code path that could show a real
-  /// code on screen.
-  Future<String?> requestOtp(String phone) async {
-    try {
-      final response = await _apiClient.dio.post<Map<String, dynamic>>('/auth/otp/request', data: {'phone': phone});
-      return response.data?['devOtp'] as String?;
-    } on DioException catch (e) {
-      throw AuthException(_extractMessage(e) ?? 'Could not send a code. Please try again.');
-    }
-  }
-
-  Future<void> verifyOtp({
-    required String phone,
-    required String code,
+  Future<void> register({
+    required String email,
+    required String password,
     required DateTime dateOfBirth,
     required String deviceName,
   }) async {
     try {
-      final response = await _apiClient.dio.post<dynamic>('/auth/otp/verify', data: {
-        'phone': phone,
-        'code': code,
+      final response = await _apiClient.dio.post<dynamic>('/auth/register', data: {
+        'email': email,
+        'password': password,
         'dateOfBirth': dateOfBirth.toIso8601String(),
         'deviceName': deviceName,
       });
-      final data = response.data as Map<String, dynamic>;
-      await _tokenStore.save(
-        accessToken: data['accessToken'] as String,
-        refreshToken: data['refreshToken'] as String,
-        userId: data['userId'] as String,
-        deviceId: data['deviceId'] as String,
-      );
+      await _saveSession(response.data as Map<String, dynamic>);
     } on DioException catch (e) {
-      throw AuthException(_extractMessage(e) ?? 'That code didn\'t work. Please try again.');
+      throw AuthException(_extractMessage(e) ?? 'Could not create your account. Please try again.');
     }
+  }
+
+  Future<void> login({required String email, required String password, required String deviceName}) async {
+    try {
+      final response = await _apiClient.dio.post<dynamic>('/auth/login', data: {
+        'email': email,
+        'password': password,
+        'deviceName': deviceName,
+      });
+      await _saveSession(response.data as Map<String, dynamic>);
+    } on DioException catch (e) {
+      throw AuthException(_extractMessage(e) ?? 'Incorrect email or password.');
+    }
+  }
+
+  Future<void> _saveSession(Map<String, dynamic> data) {
+    return _tokenStore.save(
+      accessToken: data['accessToken'] as String,
+      refreshToken: data['refreshToken'] as String,
+      userId: data['userId'] as String,
+      deviceId: data['deviceId'] as String,
+    );
   }
 
   Future<bool> isSignedIn() async => (await _tokenStore.accessToken) != null;

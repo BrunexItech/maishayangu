@@ -54,19 +54,19 @@ class _DayTile extends StatelessWidget {
         onTap: onTap,
         child: Container(
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.softLavender : AppColors.cardWhite,
+            color: isSelected ? AppColors.softLavender : AppColors.card(context),
             borderRadius: BorderRadius.circular(AppRadius.control),
-            border: Border.all(color: isSelected ? AppColors.primary : AppColors.border),
+            border: Border.all(color: isSelected ? AppColors.primary : AppColors.borderFor(context)),
           ),
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(label, style: TextStyle(fontSize: 12, color: isSelected ? AppColors.deepPurple : AppColors.textSecondary)),
+              Text(label, style: TextStyle(fontSize: 12, color: isSelected ? AppColors.deepPurple : AppColors.textSecondaryFor(context))),
               const SizedBox(height: 4),
               Text(
                 '${date.day}',
-                style: TextStyle(fontWeight: FontWeight.bold, color: isSelected ? AppColors.deepPurple : AppColors.textLight),
+                style: TextStyle(fontWeight: FontWeight.bold, color: isSelected ? AppColors.deepPurple : AppColors.textPrimary(context)),
               ),
               if (isToday) Container(margin: const EdgeInsets.only(top: 2), width: 4, height: 4, decoration: const BoxDecoration(color: AppColors.primary, shape: BoxShape.circle)),
             ],
