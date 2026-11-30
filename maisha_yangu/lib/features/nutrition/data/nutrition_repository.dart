@@ -65,6 +65,24 @@ class MealItemDraft {
       };
 }
 
+/// Nutrition & Lifestyle Recommendations — rule-based nudges from the
+/// user's own logging patterns (meals, hydration, sleep, activity), never
+/// calorie/macro-based (see backend/src/modules/nutrition/recommendations.ts).
+class LifestyleRecommendation {
+  LifestyleRecommendation({required this.id, required this.title, required this.body, required this.basis});
+  final String id;
+  final String title;
+  final String body;
+  final String basis;
+
+  factory LifestyleRecommendation.fromJson(Map<String, dynamic> json) => LifestyleRecommendation(
+        id: json['id'] as String,
+        title: json['title'] as String,
+        body: json['body'] as String,
+        basis: json['basis'] as String,
+      );
+}
+
 /// §9.2 nutrition — descriptive portions and food names only, never a
 /// calorie number: the backend doesn't compute or store one (see
 /// backend/migrations/0007_nutrition.sql), so this client has nothing to
@@ -99,5 +117,12 @@ class NutritionRepository {
   Future<List<Meal>> listMeals() async {
     final response = await _apiClient.dio.get<List<dynamic>>('/nutrition/meals');
     return response.data!.map((e) => Meal.fromJson(e as Map<String, dynamic>)).toList();
+  }
+
+  Future<List<LifestyleRecommendation>> getLifestyleRecommendations() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>('/nutrition/lifestyle-recommendations');
+    return (response.data!['recommendations'] as List<dynamic>)
+        .map((e) => LifestyleRecommendation.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 }

@@ -39,6 +39,58 @@ class HealthMeasurement {
       );
 }
 
+/// Health Intelligence / Trend Detection — purely descriptive, never a
+/// score. `hasEnoughData: false` means exactly that; the UI must show "not
+/// enough data yet" rather than guessing a direction.
+class BandedTrend {
+  BandedTrend({required this.metric, required this.hasEnoughData, required this.flagged, this.message});
+  final String metric;
+  final bool hasEnoughData;
+  final bool flagged;
+  final String? message;
+
+  factory BandedTrend.fromJson(Map<String, dynamic> json) => BandedTrend(
+        metric: json['metric'] as String,
+        hasEnoughData: json['hasEnoughData'] as bool,
+        flagged: json['flagged'] as bool,
+        message: json['message'] as String?,
+      );
+}
+
+class DescriptiveTrend {
+  DescriptiveTrend({required this.hasEnoughData, this.direction, this.recentAverage, this.priorAverage, this.changeFraction});
+  final bool hasEnoughData;
+  final String? direction; // 'increasing' | 'decreasing' | 'stable'
+  final double? recentAverage;
+  final double? priorAverage;
+  final double? changeFraction;
+
+  factory DescriptiveTrend.fromJson(Map<String, dynamic> json) => DescriptiveTrend(
+        hasEnoughData: json['hasEnoughData'] as bool,
+        direction: json['direction'] as String?,
+        recentAverage: (json['recentAverage'] as num?)?.toDouble(),
+        priorAverage: (json['priorAverage'] as num?)?.toDouble(),
+        changeFraction: (json['changeFraction'] as num?)?.toDouble(),
+      );
+}
+
+class HealthTrends {
+  HealthTrends({required this.banded, required this.weight, required this.sleepDurationMinutes, required this.activityMinutes, required this.mood});
+  final List<BandedTrend> banded;
+  final DescriptiveTrend weight;
+  final DescriptiveTrend sleepDurationMinutes;
+  final DescriptiveTrend activityMinutes;
+  final DescriptiveTrend mood;
+
+  factory HealthTrends.fromJson(Map<String, dynamic> json) => HealthTrends(
+        banded: (json['banded'] as List<dynamic>).map((e) => BandedTrend.fromJson(e as Map<String, dynamic>)).toList(),
+        weight: DescriptiveTrend.fromJson(json['weight'] as Map<String, dynamic>),
+        sleepDurationMinutes: DescriptiveTrend.fromJson(json['sleepDurationMinutes'] as Map<String, dynamic>),
+        activityMinutes: DescriptiveTrend.fromJson(json['activityMinutes'] as Map<String, dynamic>),
+        mood: DescriptiveTrend.fromJson(json['mood'] as Map<String, dynamic>),
+      );
+}
+
 /// §7.1: never stores or shows a diagnosis — only the draft, non-diagnostic
 /// classification the server computes from backend/src/modules/health/thresholds.ts.
 class HealthRepository {
@@ -115,5 +167,10 @@ class HealthRepository {
   /// classification honest rather than stale).
   Future<void> deleteMeasurement(String id) {
     return _apiClient.dio.delete<dynamic>('/health/measurements/$id');
+  }
+
+  Future<HealthTrends> getTrends() async {
+    final response = await _apiClient.dio.get<Map<String, dynamic>>('/health/trends');
+    return HealthTrends.fromJson(response.data!);
   }
 }

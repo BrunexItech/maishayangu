@@ -79,6 +79,7 @@ import '../../features/health/risk_results_screen.dart';
 import '../../features/health/risk_assessment_history_screen.dart';
 import '../../features/health/health_action_plan_screen.dart';
 import '../../features/health/health_education_screen.dart';
+import '../../features/health/health_trends_screen.dart';
 import '../../features/health/health_reminders_screen.dart';
 import '../../features/health/womens_health_screen.dart';
 import '../../features/life_pulse/life_pulse_screen.dart';
@@ -89,6 +90,7 @@ import '../../features/mental_wellness/data/mental_wellness_repository.dart';
 import '../../features/mental_wellness/journal_entry_screen.dart';
 import '../../features/mental_wellness/mental_wellness_screen.dart';
 import '../../features/nutrition/add_meal_screen.dart';
+import '../../features/nutrition/lifestyle_recommendations_screen.dart';
 import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/planner/create_edit_event_screen.dart';
 import '../../features/planner/create_edit_task_screen.dart';
@@ -242,9 +244,11 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/health/reminders', builder: (context, state) => const HealthRemindersScreen()),
       GoRoute(path: '/health/womens-health', builder: (context, state) => const WomensHealthScreen()),
       GoRoute(path: '/health/womens-health/cycle', builder: (context, state) => const CycleScreen()),
+      GoRoute(path: '/health/trends', builder: (context, state) => const HealthTrendsScreen()),
       GoRoute(path: '/medication', builder: (context, state) => const MedicationScreen()),
       GoRoute(path: '/nutrition', builder: (context, state) => const NutritionScreen()),
       GoRoute(path: '/nutrition/add', builder: (context, state) => const AddMealScreen()),
+      GoRoute(path: '/nutrition/lifestyle-recommendations', builder: (context, state) => const LifestyleRecommendationsScreen()),
       GoRoute(path: '/mental-wellness', builder: (context, state) => const MentalWellnessScreen()),
       GoRoute(path: '/mental-wellness/journal/new', builder: (context, state) => const JournalEntryScreen()),
       GoRoute(

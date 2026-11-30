@@ -17,7 +17,16 @@ class NutritionScreen extends ConsumerWidget {
     final mealsAsync = ref.watch(mealsListProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.nutritionTitle)),
+      appBar: AppBar(
+        title: Text(l10n.nutritionTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.lightbulb_outline),
+            tooltip: l10n.nutritionActionLifestyle,
+            onPressed: () => context.push('/nutrition/lifestyle-recommendations'),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () async {
           await context.push('/nutrition/add');

@@ -45,6 +45,10 @@ final pulsesForMeasurementsProvider = FutureProvider.autoDispose.family<Map<Stri
   (ref, measurementIds) => ref.watch(healthLocalRepositoryProvider).getPulsesFor(measurementIds),
 );
 
+final healthTrendsProvider = FutureProvider.autoDispose<HealthTrends>(
+  (ref) => ref.watch(healthRepositoryProvider).getTrends(),
+);
+
 /// Invalidates every provider whose data could change after a BP/measurement
 /// write, a risk assessment, or an action-plan change — one call site
 /// instead of repeating the same invalidations after every mutation.

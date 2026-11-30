@@ -10,8 +10,9 @@ import {
   createSleepLogSchema,
   createWeightMeasurementSchema,
 } from "./schemas.js";
-import { classifyBloodPressure, classifyGlucose, classifyWeightOrWaist, detectHighTrend } from "./thresholds.js";
+import { classifyBloodPressure, classifyGlucose, classifySpo2, classifyTemperature, classifyWeightOrWaist, detectHighTrend, TREND_MESSAGE } from "./thresholds.js";
 import { computeSleepSession } from "./domain.js";
+import { computeActivityMinutesTrend, computeMoodTrend, computeSleepDurationTrend, computeWeightTrend } from "./trends.js";
 import {
   completeAppointmentSchema,
   createAppointmentSchema,
@@ -105,6 +106,74 @@ export async function healthRoutes(app: FastifyInstance): Promise<void> {
     return withUserTransaction(req.userId!, async (client) => {
       await client.query("update health_measurements set deleted_at = now() where id = $1", [id]);
       return { status: "ok" };
+    });
+  });
+
+  // --- Health Intelligence / Trend Detection -------------------------------
+  // One place a client can ask "any trends across what I've logged?" rather
+  // than recomputing detectHighTrend per metric itself. Every entry here
+  // either names a §7.1-style banded trend (bp/glucose/spo2/temperature —
+  // "3+ high/low readings across 2+ days") or a purely descriptive
+  // direction (weight/sleep/activity/mood — trends.ts) with hasEnoughData
+  // false rather than a guess when there isn't enough history yet.
+  app.get("/health/trends", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      async function bandedTrendFor(
+        type: "bp" | "glucose" | "spo2" | "temperature",
+        classify: (valueJson: { systolic?: number; diastolic?: number; value?: number }, context: string | null) => { band: "low" | "typical" | "raised" | "high" },
+      ) {
+        const { rows } = await client.query<{ value_json: { systolic?: number; diastolic?: number; value?: number }; context: string | null; occurred_on_date: string }>(
+          `select value_json, context, measured_at::date::text as occurred_on_date
+           from health_measurements where user_id = $1 and type = $2 and deleted_at is null
+           order by measured_at desc limit 10`,
+          [req.userId, type],
+        );
+        const points = rows.map((r) => ({ band: classify(r.value_json, r.context).band, occurredOnDate: r.occurred_on_date }));
+        const flagged = detectHighTrend(points);
+        return { metric: type, hasEnoughData: rows.length > 0, flagged, message: flagged ? TREND_MESSAGE : null };
+      }
+
+      const bandedTrends = await Promise.all([
+        bandedTrendFor("bp", (v) => classifyBloodPressure(v.systolic!, v.diastolic!)),
+        bandedTrendFor("glucose", (v, context) => classifyGlucose(v.value!, context as "fasting" | "before_meal" | "after_meal" | "random" | "bedtime")),
+        bandedTrendFor("spo2", (v) => classifySpo2(v.value!)),
+        bandedTrendFor("temperature", (v) => classifyTemperature(v.value!)),
+      ]);
+
+      const now = new Date();
+      const since = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+
+      const { rows: weightRows } = await client.query<{ value_json: { value: number }; measured_at: Date }>(
+        "select value_json, measured_at from health_measurements where user_id = $1 and type = 'weight' and deleted_at is null and measured_at >= $2",
+        [req.userId, since],
+      );
+      const weightTrend = computeWeightTrend(weightRows.map((r) => ({ kg: r.value_json.value, measuredAt: r.measured_at })), now);
+
+      const { rows: sleepRows } = await client.query<{ duration_minutes: number; wake_date: Date }>(
+        "select duration_minutes, wake_date from sleep_logs where user_id = $1 and wake_date >= $2::date",
+        [req.userId, since],
+      );
+      const sleepTrend = computeSleepDurationTrend(sleepRows.map((r) => ({ durationMinutes: r.duration_minutes, wakeDate: r.wake_date })), now);
+
+      const { rows: activityRows } = await client.query<{ duration_minutes: number; occurred_at: Date }>(
+        "select duration_minutes, occurred_at from activity_logs where user_id = $1 and occurred_at >= $2",
+        [req.userId, since],
+      );
+      const activityTrend = computeActivityMinutesTrend(activityRows.map((r) => ({ durationMinutes: r.duration_minutes, occurredAt: r.occurred_at })), now);
+
+      const { rows: moodRows } = await client.query<{ scale_value: number; occurred_at: Date }>(
+        "select scale_value, occurred_at from mood_logs where user_id = $1 and occurred_at >= $2",
+        [req.userId, since],
+      );
+      const moodTrend = computeMoodTrend(moodRows.map((r) => ({ scaleValue: r.scale_value, occurredAt: r.occurred_at })), now);
+
+      return {
+        banded: bandedTrends,
+        weight: weightTrend,
+        sleepDurationMinutes: sleepTrend,
+        activityMinutes: activityTrend,
+        mood: moodTrend,
+      };
     });
   });
 

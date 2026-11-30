@@ -13,3 +13,7 @@ final mealsListProvider = FutureProvider.autoDispose<List<Meal>>(
 final foodSearchProvider = FutureProvider.autoDispose.family<List<FoodItem>, String>(
   (ref, query) => ref.watch(nutritionRepositoryProvider).searchFoods(query),
 );
+
+final lifestyleRecommendationsProvider = FutureProvider.autoDispose<List<LifestyleRecommendation>>(
+  (ref) => ref.watch(nutritionRepositoryProvider).getLifestyleRecommendations(),
+);

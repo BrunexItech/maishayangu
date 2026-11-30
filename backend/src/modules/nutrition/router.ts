@@ -2,6 +2,14 @@ import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../auth/middleware.js";
 import { pool, withUserTransaction } from "../../core/db.js";
 import { createMealSchema } from "./schemas.js";
+import {
+  detectBreakfastSkipping,
+  detectIrregularMealLogging,
+  detectLowActivity,
+  detectLowHydration,
+  detectShortSleep,
+  type LifestyleRecommendation,
+} from "./recommendations.js";
 
 /**
  * §9.2 nutrition. "No false precision... no calorie targets by default":
@@ -66,6 +74,61 @@ export async function nutritionRoutes(app: FastifyInstance): Promise<void> {
         meal.items = items;
       }
       return meals;
+    });
+  });
+
+  // Nutrition & Lifestyle Recommendations — reads across nutrition,
+  // hydration, sleep and activity (recommendations.ts) rather than any
+  // single table, same cross-module pattern already used by
+  // ai/tools.ts's getLifePulseSummary. Never calorie/macro-based (see
+  // recommendations.ts's module comment).
+  app.get("/nutrition/lifestyle-recommendations", async (req) => {
+    return withUserTransaction(req.userId!, async (client) => {
+      const now = new Date();
+      const since14 = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+      const since7 = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+
+      const { rows: mealDayRows } = await client.query<{ day: string; has_breakfast: boolean }>(
+        `select occurred_at::date::text as day, bool_or(meal_type = 'breakfast') as has_breakfast
+         from meal_logs where user_id = $1 and occurred_at >= $2 group by occurred_at::date`,
+        [req.userId, since14],
+      );
+      const totalDaysWithAnyMeal = mealDayRows.length;
+      const mealDaysWithBreakfast = mealDayRows.filter((r) => r.has_breakfast).length;
+      const daysWithAnyMealInLast7 = mealDayRows.filter((r) => new Date(r.day) >= since7).length;
+
+      const { rows: hydrationRows } = await client.query<{ day: string; total_ml: string }>(
+        `select occurred_at::date::text as day, sum(amount_ml)::text as total_ml
+         from hydration_logs where user_id = $1 and occurred_at >= $2 group by occurred_at::date`,
+        [req.userId, since7],
+      );
+      const hydrationAverage =
+        hydrationRows.length === 0 ? 0 : hydrationRows.reduce((sum, r) => sum + Number(r.total_ml), 0) / hydrationRows.length;
+
+      const { rows: sleepRows } = await client.query<{ duration_minutes: number }>(
+        "select duration_minutes from sleep_logs where user_id = $1 and wake_date >= $2::date",
+        [req.userId, since7],
+      );
+      const sleepAverage =
+        sleepRows.length === 0 ? 0 : sleepRows.reduce((sum, r) => sum + r.duration_minutes, 0) / sleepRows.length;
+
+      const { rows: activityRows } = await client.query<{ day: string; minutes: string }>(
+        `select occurred_at::date::text as day, sum(duration_minutes)::text as minutes
+         from activity_logs where user_id = $1 and occurred_at >= $2 group by occurred_at::date`,
+        [req.userId, since7],
+      );
+      const activeDays = activityRows.length;
+      const totalActivityMinutes = activityRows.reduce((sum, r) => sum + Number(r.minutes), 0);
+
+      const recommendations: LifestyleRecommendation[] = [
+        detectBreakfastSkipping(mealDaysWithBreakfast, totalDaysWithAnyMeal),
+        detectLowHydration(hydrationRows.length, hydrationAverage),
+        detectShortSleep(sleepRows.length, sleepAverage),
+        detectLowActivity(activeDays, totalActivityMinutes),
+        detectIrregularMealLogging(daysWithAnyMealInLast7),
+      ].filter((r): r is LifestyleRecommendation => r !== null);
+
+      return { recommendations };
     });
   });
 }
