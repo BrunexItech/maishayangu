@@ -18,7 +18,16 @@ class ShoppingOverviewScreen extends ConsumerWidget {
     final listsAsync = ref.watch(shoppingListsProvider);
 
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.shoppingOverviewTitle)),
+      appBar: AppBar(
+        title: Text(l10n.shoppingOverviewTitle),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings_outlined),
+            tooltip: l10n.shoppingSettingsTitle,
+            onPressed: () => context.push('/shopping/settings'),
+          ),
+        ],
+      ),
       body: RefreshIndicator(
         onRefresh: () async => invalidateAllShoppingData(ref),
         child: ListView(
@@ -115,6 +124,7 @@ class _QuickActionsRow extends StatelessWidget {
           _QuickActionChip(icon: Icons.add_outlined, label: l10n.shoppingCreateList, onTap: () => context.push('/shopping/lists')),
           _QuickActionChip(icon: Icons.qr_code_scanner_outlined, label: l10n.shoppingScanProduct, onTap: () => context.push('/shopping/scanner')),
           _QuickActionChip(icon: Icons.history_outlined, label: l10n.shoppingHistoryTitle, onTap: () => context.push('/shopping/history')),
+          _QuickActionChip(icon: Icons.compare_arrows_outlined, label: l10n.shoppingCompareProducts, onTap: () => context.push('/shopping/compare')),
         ],
       ),
     );

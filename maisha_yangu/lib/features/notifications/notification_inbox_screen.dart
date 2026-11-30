@@ -128,7 +128,7 @@ class _NotificationTile extends ConsumerWidget {
               await ref.read(notificationsRepositoryProvider).markRead(notification.id);
               invalidateAllNotificationsData(ref);
             }
-            if (notification.route != null) {
+            if (notification.route != null && context.mounted) {
               context.push(notification.route!);
             }
           },

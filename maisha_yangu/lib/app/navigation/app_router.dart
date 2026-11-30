@@ -108,7 +108,6 @@ import '../../features/planner/my_tasks_screen.dart';
 import '../../features/planner/schedule_time_blocks_screen.dart';
 import '../../features/planner/weekly_review_screen.dart';
 import '../../features/wellness/wellness_screen.dart';
-import '../../features/onboarding/language_screen.dart';
 import '../../features/onboarding/auth_credentials_screen.dart';
 import '../../features/onboarding/welcome_screen.dart';
 import 'home_shell.dart';
@@ -120,7 +119,6 @@ GoRouter buildAppRouter({required String initialLocation}) {
   return GoRouter(
     initialLocation: initialLocation,
     routes: [
-      GoRoute(path: '/onboarding/language', builder: (context, state) => const LanguageScreen()),
       GoRoute(path: '/onboarding/welcome', builder: (context, state) => const WelcomeScreen()),
       GoRoute(
         path: '/onboarding/phone',
@@ -324,7 +322,6 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/shopping/history', builder: (context, state) => const ShoppingHistoryScreen()),
       GoRoute(path: '/shopping/settings', builder: (context, state) => const ShoppingSettingsScreen()),
       GoRoute(path: '/cycle', builder: (context, state) => const CycleScreen()),
-      GoRoute(path: '/cycle/check-in', builder: (context, state) => CycleDailyDetailsScreen()),
       GoRoute(
         path: '/cycle/log',
         builder: (context, state) {

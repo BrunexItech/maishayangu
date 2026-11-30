@@ -214,6 +214,7 @@ class _QuickActionsRow extends StatelessWidget {
           _QuickActionChip(icon: Icons.menu_book_outlined, label: l10n.healthActionEducationCard, onTap: () => context.push('/health/education')),
           _QuickActionChip(icon: Icons.monitor_heart_outlined, label: l10n.healthActionMeasurements, onTap: () => context.push('/health/measurements')),
           _QuickActionChip(icon: Icons.show_chart_outlined, label: l10n.healthActionTrends, onTap: () => context.push('/health/trends')),
+          _QuickActionChip(icon: Icons.notifications_outlined, label: l10n.healthActionReminders, onTap: () => context.push('/health/reminders')),
         ],
       ),
     );
