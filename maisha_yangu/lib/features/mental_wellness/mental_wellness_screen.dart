@@ -152,44 +152,40 @@ class MentalWellnessScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.md),
         children: [
-          Text(l10n.hisiaMoodSection, style: Theme.of(context).textTheme.titleMedium),
+          _QuickActionsRow(
+            l10n: l10n,
+            onLogMood: () => _logMood(context, ref),
+            onAddJournal: () async {
+              await context.push('/mental-wellness/journal/new');
+              ref.invalidate(journalEntriesProvider);
+            },
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Text(l10n.hisiaRecentCheckins, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: AppSpacing.sm),
-          OutlinedButton.icon(onPressed: () => _logMood(context, ref), icon: const Icon(Icons.mood_outlined), label: Text(l10n.hisiaLogMood)),
-          const SizedBox(height: AppSpacing.sm),
-          Text(l10n.hisiaRecentCheckins, style: Theme.of(context).textTheme.labelMedium),
           moodLogsAsync.when(
             data: (logs) {
-              if (logs.isEmpty) return Text(l10n.hisiaNoCheckinsYet);
-              return Column(
-                children: [
-                  for (final log in logs.take(5))
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(_moodFaces[log.scaleValue - 1]),
-                      title: Text('${log.occurredAt.day}/${log.occurredAt.month}/${log.occurredAt.year}'),
-                      subtitle: log.emotionTags.isEmpty ? null : Text(log.emotionTags.map((t) => _emotionLabel(l10n, t)).join(', ')),
-                    ),
-                ],
+              if (logs.isEmpty) return EmptyState(icon: Icons.mood_outlined, message: l10n.hisiaNoCheckinsYet);
+              return Card(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.card)),
+                child: Column(
+                  children: [
+                    for (final log in logs.take(5))
+                      ListTile(
+                        leading: CircleAvatar(backgroundColor: AppColors.softLavender, child: Icon(_moodFaces[log.scaleValue - 1], color: AppColors.secondary)),
+                        title: Text('${log.occurredAt.day}/${log.occurredAt.month}/${log.occurredAt.year}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: log.emotionTags.isEmpty ? null : Text(log.emotionTags.map((t) => _emotionLabel(l10n, t)).join(', ')),
+                      ),
+                  ],
+                ),
               );
             },
             loading: () => const LinearProgressIndicator(),
             error: (error, stackTrace) => Text(l10n.hisiaCouldNotLoad),
           ),
-          const Divider(height: AppSpacing.xl),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(l10n.hisiaJournalSection, style: Theme.of(context).textTheme.titleMedium),
-              TextButton.icon(
-                onPressed: () async {
-                  await context.push('/mental-wellness/journal/new');
-                  ref.invalidate(journalEntriesProvider);
-                },
-                icon: const Icon(Icons.edit_outlined),
-                label: Text(l10n.hisiaAddEntry),
-              ),
-            ],
-          ),
+          const SizedBox(height: AppSpacing.lg),
+          Text(l10n.hisiaJournalSection, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+          const SizedBox(height: AppSpacing.sm),
           journalEntriesAsync.when(
             data: (entries) {
               if (entries.isEmpty) return EmptyState(icon: Icons.menu_book_outlined, message: l10n.hisiaJournalNoneYet);
@@ -216,8 +212,8 @@ class MentalWellnessScreen extends ConsumerWidget {
             loading: () => const LinearProgressIndicator(),
             error: (error, stackTrace) => Text(l10n.hisiaCouldNotLoad),
           ),
-          const Divider(height: AppSpacing.xl),
-          Text(l10n.hisiaBreathingSection, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: AppSpacing.lg),
+          Text(l10n.hisiaBreathingSection, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
           const SizedBox(height: AppSpacing.sm),
           Card(
             child: ListTile(
@@ -234,6 +230,60 @@ class MentalWellnessScreen extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickActionsRow extends StatelessWidget {
+  const _QuickActionsRow({required this.l10n, required this.onLogMood, required this.onAddJournal});
+  final AppLocalizations l10n;
+  final VoidCallback onLogMood;
+  final VoidCallback onAddJournal;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          _QuickActionChip(icon: Icons.mood_outlined, label: l10n.hisiaLogMood, onTap: onLogMood),
+          _QuickActionChip(icon: Icons.edit_outlined, label: l10n.hisiaAddEntry, onTap: onAddJournal),
+          _QuickActionChip(icon: Icons.air_outlined, label: l10n.hisiaBreathing478Title, onTap: () => context.push('/mental-wellness/breathing/478')),
+          _QuickActionChip(icon: Icons.spa_outlined, label: l10n.hisiaGrounding54321Title, onTap: () => context.push('/mental-wellness/breathing/grounding')),
+        ],
+      ),
+    );
+  }
+}
+
+class _QuickActionChip extends StatelessWidget {
+  const _QuickActionChip({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: AppSpacing.sm),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(AppRadius.control),
+        onTap: onTap,
+        child: Container(
+          width: 96,
+          padding: const EdgeInsets.all(AppSpacing.sm),
+          decoration: BoxDecoration(color: AppColors.softLavender, borderRadius: BorderRadius.circular(AppRadius.control)),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, color: AppColors.secondary),
+              const SizedBox(height: 6),
+              Text(label, textAlign: TextAlign.center, maxLines: 2, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelSmall),
+            ],
+          ),
+        ),
       ),
     );
   }
