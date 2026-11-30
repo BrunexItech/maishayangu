@@ -15,6 +15,7 @@ import { journalRoutes } from "./modules/journal/router.js";
 import { crisisRoutes } from "./modules/crisis/router.js";
 import { insightsRoutes } from "./modules/insights/router.js";
 import { reportsRoutes } from "./modules/reports/router.js";
+import { notificationsRoutes } from "./modules/notifications/router.js";
 
 const app = Fastify({ logger: true });
 
@@ -51,6 +52,7 @@ await app.register(journalRoutes);
 await app.register(crisisRoutes);
 await app.register(insightsRoutes);
 await app.register(reportsRoutes);
+await app.register(notificationsRoutes);
 
 app.listen({ port: config.port, host: "0.0.0.0" }).catch((error) => {
   app.log.error(error);

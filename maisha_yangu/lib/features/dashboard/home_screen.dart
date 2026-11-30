@@ -7,6 +7,7 @@ import '../../app/shared_widgets/quick_log_sheet.dart';
 import '../../app/state/app_preferences.dart';
 import '../life_pulse/data/life_pulse_providers.dart';
 import '../life_pulse/data/life_pulse_repository.dart';
+import '../notifications/data/notifications_providers.dart';
 
 /// §4.2 home dashboard. Shows a greeting plus whatever the enabled modules
 /// have to report. With no module data yet, it shows the required
@@ -189,10 +190,35 @@ class _HeroHeader extends StatelessWidget {
                       Row(
                         children: [
                           if (discreet) const Icon(Icons.visibility_off_outlined, color: Colors.white),
-                          IconButton(
-                            icon: const Icon(Icons.notifications_outlined, color: Colors.white),
-                            onPressed: () => ScaffoldMessenger.of(context)
-                                .showSnackBar(SnackBar(content: Text(l10n.homeNoNotifications))),
+                          Consumer(
+                            builder: (context, ref, _) {
+                              final unreadAsync = ref.watch(unreadNotificationCountProvider);
+                              final unread = unreadAsync.maybeWhen(data: (count) => count, orElse: () => 0);
+                              return Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.notifications_outlined, color: Colors.white),
+                                    onPressed: () => context.push('/notifications'),
+                                  ),
+                                  if (unread > 0)
+                                    Positioned(
+                                      right: 6,
+                                      top: 6,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(3),
+                                        decoration: const BoxDecoration(color: AppColors.statusNegative, shape: BoxShape.circle),
+                                        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
+                                        child: Text(
+                                          unread > 9 ? '9+' : '$unread',
+                                          textAlign: TextAlign.center,
+                                          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              );
+                            },
                           ),
                           CircleAvatar(backgroundColor: colorScheme.primaryContainer, child: Icon(Icons.person, color: colorScheme.primary)),
                         ],
