@@ -74,6 +74,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: subosito/flutter-action@v2
         with:
+          # Pinned to the exact SDK this project is developed and built
+          # against (see `flutter --version` on the dev machine) — letting
+          # this float on "channel: stable" pulls whatever the real current
+          # stable release is, which can disagree with this codebase's
+          # language-version-gated syntax and dependency constraints.
+          flutter-version: '3.50.1'
           channel: stable
       - run: flutter pub get
       # app_database.g.dart and friends are gitignored (generated, not
