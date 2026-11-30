@@ -36,6 +36,22 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
     if (mounted) setState(() => _handling = false);
   }
 
+  /// mobile_scanner can call MobileScannerController.start() before the
+  /// Android permission dialog has actually resolved, race it, get a
+  /// permission-denied error, and then never retry on its own — even after
+  /// the user taps "Allow" on that same dialog. errorBuilder then shows the
+  /// "camera access is needed" message forever with no way back in. Calling
+  /// start() again once the user has actually granted permission (which is
+  /// exactly when they'd tap this) succeeds normally.
+  Future<void> _retryCamera() async {
+    try {
+      await _controller.start();
+    } catch (_) {
+      // Still denied (e.g. the user tapped "Deny") — errorBuilder stays up
+      // via the controller's own error state; nothing further to do here.
+    }
+  }
+
   Future<void> _manualEntry() async {
     final l10n = AppLocalizations.of(context);
     final controller = TextEditingController();
@@ -89,6 +105,12 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
                     const SizedBox(height: AppSpacing.sm),
                     Text(l10n.shoppingCameraPermissionNeeded, textAlign: TextAlign.center),
                     const SizedBox(height: AppSpacing.md),
+                    FilledButton.icon(
+                      onPressed: _retryCamera,
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l10n.shoppingTryCameraAgain),
+                    ),
+                    const SizedBox(height: AppSpacing.sm),
                     OutlinedButton(onPressed: _manualEntry, child: Text(l10n.shoppingManualBarcodeEntry)),
                   ],
                 ),

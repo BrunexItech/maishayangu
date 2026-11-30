@@ -1051,6 +1051,7 @@
   "shoppingManualBarcodeEntry": "Enter barcode manually",
   "shoppingBarcodeLabel": "Barcode",
   "shoppingCameraPermissionNeeded": "Camera access is needed to scan a barcode.",
+  "shoppingTryCameraAgain": "Try camera again",
   "shoppingProductDetailsTitle": "Product Details",
   "shoppingProductNotFound": "Product not found",
   "shoppingProductNotFoundDesc": "We couldn't find this barcode in our product database. You can add it yourself.",

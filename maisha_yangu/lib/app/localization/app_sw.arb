@@ -1048,6 +1048,7 @@
   "shoppingManualBarcodeEntry": "Weka msimbo wa bidhaa mwenyewe",
   "shoppingBarcodeLabel": "Msimbo wa bidhaa",
   "shoppingCameraPermissionNeeded": "Ufikiaji wa kamera unahitajika kuchanganua msimbo wa bidhaa.",
+  "shoppingTryCameraAgain": "Jaribu kamera tena",
   "shoppingProductDetailsTitle": "Maelezo ya Bidhaa",
   "shoppingProductNotFound": "Bidhaa haikupatikana",
   "shoppingProductNotFoundDesc": "Hatukupata msimbo huu kwenye hazina yetu ya bidhaa. Unaweza kuiongeza mwenyewe.",
