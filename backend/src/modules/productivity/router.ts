@@ -1,8 +1,11 @@
 import type { FastifyInstance } from "fastify";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
+import { ValidationError } from "../../core/errors.js";
 import {
   createActionStepSchema,
+  createChecklistItemSchema,
+  createEventSchema,
   createGoalLinkSchema,
   createGoalSchema,
   createHabitSchema,
@@ -10,17 +13,24 @@ import {
   createReflectionSchema,
   createRoutineSchema,
   createTaskSchema,
+  createTimeBlockSchema,
   logHabitSchema,
+  putDailyPlanSchema,
+  putWeeklyReviewSchema,
   recordGoalProgressSchema,
   updateActionStepSchema,
+  updateChecklistItemSchema,
+  updateEventSchema,
   updateGoalSchema,
   updateHabitSchema,
   updateMilestoneSchema,
   updateReflectionSchema,
   updateRoutineSchema,
+  updateTaskSchema,
+  updateTimeBlockSchema,
   updateUserReportedProgressSchema,
 } from "./schemas.js";
-import { calculateGoalProgress, calculateStreak, expandScheduledDates } from "./domain.js";
+import { calculateGoalProgress, calculateStreak, expandPlannerRecurrence, expandScheduledDates } from "./domain.js";
 
 export async function productivityRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", requireAuth);
@@ -717,40 +727,473 @@ export async function productivityRoutes(app: FastifyInstance): Promise<void> {
     });
   });
 
-  // --- Tasks / planner (§11.3) ----------------------------------------------
+  // --- Tasks / Planner & Productivity module ---------------------------------
+
+  // §9: a single batch of occurrences generated at creation time — not an
+  // unbounded background job. An explicit recurrenceEndDate is honoured; with
+  // none given ("never-ending"), a rolling 180-day window is generated
+  // instead of claiming infinite recurrence this architecture can't actually
+  // guarantee without a scheduler.
+  const RECURRENCE_HORIZON_DAYS = 180;
 
   app.post("/tasks", async (req) => {
     const body = createTaskSchema.parse(req.body);
+    if (body.recurrence && !body.dueAt) {
+      throw new ValidationError("A due date is required to anchor a recurring task");
+    }
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        `insert into tasks (user_id, title, description, priority, due_at, category, habit_id, goal_id)
-         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
-        [req.userId, body.title, body.description ?? null, body.priority, body.dueAt ?? null, body.category ?? null, body.habitId ?? null, body.goalId ?? null],
+        `insert into tasks (
+           user_id, title, description, priority, due_at, start_at, estimated_duration_minutes,
+           notes, category, habit_id, goal_id, recurrence_frequency, recurrence_end_date
+         ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) returning *`,
+        [
+          req.userId,
+          body.title,
+          body.description ?? null,
+          body.priority,
+          body.dueAt ?? null,
+          body.startAt ?? null,
+          body.estimatedDurationMinutes ?? null,
+          body.notes ?? null,
+          body.category ?? null,
+          body.habitId ?? null,
+          body.goalId ?? null,
+          body.recurrence ?? null,
+          body.recurrenceEndDate ?? null,
+        ],
+      );
+      const parent = rows[0];
+
+      if (body.recurrence) {
+        const fromIso = body.dueAt!.toISOString().slice(0, 10);
+        const horizon = new Date(body.dueAt!);
+        horizon.setDate(horizon.getDate() + RECURRENCE_HORIZON_DAYS);
+        const toIso = (body.recurrenceEndDate ?? horizon).toISOString().slice(0, 10);
+        const occurrenceDates = expandPlannerRecurrence(body.recurrence, fromIso, toIso).filter((d) => d !== fromIso);
+
+        for (const dateIso of occurrenceDates) {
+          const occurrenceDueAt = new Date(`${dateIso}T${body.dueAt!.toISOString().slice(11)}`);
+          await client.query(
+            `insert into tasks (
+               user_id, title, description, priority, due_at, estimated_duration_minutes,
+               notes, category, habit_id, goal_id, recurrence_parent_id, is_recurring_instance
+             ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,true)`,
+            [
+              req.userId,
+              body.title,
+              body.description ?? null,
+              body.priority,
+              occurrenceDueAt,
+              body.estimatedDurationMinutes ?? null,
+              body.notes ?? null,
+              body.category ?? null,
+              body.habitId ?? null,
+              body.goalId ?? null,
+              parent.id,
+            ],
+          );
+        }
+      }
+      return parent;
+    });
+  });
+
+  app.get("/tasks", async (req) => {
+    const query = req.query as {
+      from?: string;
+      to?: string;
+      status?: string;
+      category?: string;
+      priorityDate?: string;
+      overdue?: string;
+      unscheduled?: string;
+      search?: string;
+      includeArchived?: string;
+    };
+    return withUserTransaction(req.userId!, async (client) => {
+      const conditions = ["user_id = $1"];
+      const params: unknown[] = [req.userId];
+      let i = 2;
+
+      if (query.from) { conditions.push(`due_at >= $${i++}`); params.push(query.from); }
+      if (query.to) { conditions.push(`due_at <= $${i++}`); params.push(query.to); }
+      if (query.status) { conditions.push(`status = $${i++}`); params.push(query.status); }
+      if (query.category) { conditions.push(`category = $${i++}`); params.push(query.category); }
+      if (query.priorityDate) { conditions.push(`priority_date = $${i++}`); params.push(query.priorityDate); }
+      if (query.overdue === "true") { conditions.push(`due_at < now() and status not in ('completed','cancelled')`); }
+      if (query.unscheduled === "true") { conditions.push(`due_at is null`); }
+      if (query.search) { conditions.push(`(title ilike $${i} or description ilike $${i} or notes ilike $${i})`); params.push(`%${query.search}%`); i++; }
+      if (query.includeArchived !== "true") { conditions.push("archived = false"); }
+
+      const { rows } = await client.query(
+        `select * from tasks where ${conditions.join(" and ")} order by due_at nulls last, created_at desc`,
+        params,
+      );
+      return rows;
+    });
+  });
+
+  app.get("/tasks/:taskId", async (req) => {
+    const { taskId } = req.params as { taskId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from tasks where id = $1 and user_id = $2", [taskId, req.userId]);
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.patch("/tasks/:taskId", async (req) => {
+    const { taskId } = req.params as { taskId: string };
+    const { applyToFutureOccurrences, ...rest } = req.body as Record<string, unknown> & { applyToFutureOccurrences?: boolean };
+    const body = updateTaskSchema.parse(rest);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update tasks set
+           title = coalesce($1, title),
+           description = coalesce($2, description),
+           priority = coalesce($3, priority),
+           category = coalesce($4, category),
+           status = coalesce($5, status),
+           due_at = case when $6::boolean then $7 else due_at end,
+           start_at = case when $8::boolean then $9 else start_at end,
+           estimated_duration_minutes = case when $10::boolean then $11 else estimated_duration_minutes end,
+           actual_duration_minutes = case when $12::boolean then $13 else actual_duration_minutes end,
+           notes = coalesce($14, notes),
+           priority_date = case when $15::boolean then $16 else priority_date end,
+           archived = coalesce($17, archived),
+           completed_at = case when $5 = 'completed' then now() when $5 is not null then null else completed_at end,
+           updated_at = now()
+         where id = $18 and user_id = $19 returning *`,
+        [
+          body.title ?? null,
+          body.description ?? null,
+          body.priority ?? null,
+          body.category ?? null,
+          body.status ?? null,
+          body.dueAt !== undefined,
+          body.dueAt ?? null,
+          body.startAt !== undefined,
+          body.startAt ?? null,
+          body.estimatedDurationMinutes !== undefined,
+          body.estimatedDurationMinutes ?? null,
+          body.actualDurationMinutes !== undefined,
+          body.actualDurationMinutes ?? null,
+          body.notes ?? null,
+          body.priorityDate !== undefined,
+          body.priorityDate ?? null,
+          body.archived ?? null,
+          taskId,
+          req.userId,
+        ],
+      );
+      const updated = rows[0];
+      if (!updated) return { error: "not_found" };
+
+      // §9 "edit future occurrences": propagate the same non-date fields to
+      // every later sibling in the series (never the per-occurrence date).
+      if (applyToFutureOccurrences) {
+        const seriesId = updated.recurrence_parent_id ?? updated.id;
+        await client.query(
+          `update tasks set
+             title = coalesce($1, title),
+             description = coalesce($2, description),
+             priority = coalesce($3, priority),
+             category = coalesce($4, category),
+             notes = coalesce($5, notes),
+             updated_at = now()
+           where (recurrence_parent_id = $6 or id = $6) and id != $7 and due_at >= $8`,
+          [body.title ?? null, body.description ?? null, body.priority ?? null, body.category ?? null, body.notes ?? null, seriesId, taskId, updated.due_at],
+        );
+      }
+      return updated;
+    });
+  });
+
+  app.delete("/tasks/:taskId", async (req) => {
+    const { taskId } = req.params as { taskId: string };
+    const { scope } = req.query as { scope?: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      if (scope === "series") {
+        const { rows } = await client.query("select recurrence_parent_id from tasks where id = $1 and user_id = $2", [taskId, req.userId]);
+        const seriesId = rows[0]?.recurrence_parent_id ?? taskId;
+        await client.query("delete from tasks where (id = $1 or recurrence_parent_id = $1) and user_id = $2", [seriesId, req.userId]);
+      } else {
+        await client.query("delete from tasks where id = $1 and user_id = $2", [taskId, req.userId]);
+      }
+      return { deleted: true };
+    });
+  });
+
+  // --- Task checklists ---------------------------------------------------
+
+  app.get("/tasks/:taskId/checklist-items", async (req) => {
+    const { taskId } = req.params as { taskId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "select * from task_checklist_items where task_id = $1 order by position, created_at",
+        [taskId],
+      );
+      return rows;
+    });
+  });
+
+  app.post("/tasks/:taskId/checklist-items", async (req) => {
+    const { taskId } = req.params as { taskId: string };
+    const body = createChecklistItemSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        "insert into task_checklist_items (task_id, title) values ($1,$2) returning *",
+        [taskId, body.title],
       );
       return rows[0];
     });
   });
 
-  app.get("/tasks", async (req) => {
+  app.patch("/tasks/:taskId/checklist-items/:itemId", async (req) => {
+    const { itemId } = req.params as { taskId: string; itemId: string };
+    const body = updateChecklistItemSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update task_checklist_items set
+           title = coalesce($1, title),
+           completed = coalesce($2, completed),
+           position = coalesce($3, position),
+           completed_at = case when $2 = true then now() when $2 = false then null else completed_at end
+         where id = $4 returning *`,
+        [body.title ?? null, body.completed ?? null, body.position ?? null, itemId],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/tasks/:taskId/checklist-items/:itemId", async (req) => {
+    const { itemId } = req.params as { taskId: string; itemId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from task_checklist_items where id = $1", [itemId]);
+      return { deleted: true };
+    });
+  });
+
+  // --- Events & Appointments (extends calendar_events) ------------------
+
+  app.post("/events", async (req) => {
+    const body = createEventSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into calendar_events (user_id, title, description, starts_at, ends_at, all_day, location, category, notes, recurrence_frequency, recurrence_end_date)
+         values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning *`,
+        [
+          req.userId,
+          body.title,
+          body.description ?? null,
+          body.startsAt,
+          body.endsAt ?? null,
+          body.allDay,
+          body.location ?? null,
+          body.category ?? null,
+          body.notes ?? null,
+          body.recurrence ?? null,
+          body.recurrenceEndDate ?? null,
+        ],
+      );
+      const parent = rows[0];
+
+      if (body.recurrence) {
+        const fromIso = body.startsAt.toISOString().slice(0, 10);
+        const horizon = new Date(body.startsAt);
+        horizon.setDate(horizon.getDate() + RECURRENCE_HORIZON_DAYS);
+        const toIso = (body.recurrenceEndDate ?? horizon).toISOString().slice(0, 10);
+        const occurrenceDates = expandPlannerRecurrence(body.recurrence, fromIso, toIso).filter((d) => d !== fromIso);
+        const durationMs = body.endsAt ? body.endsAt.getTime() - body.startsAt.getTime() : null;
+
+        for (const dateIso of occurrenceDates) {
+          const occurrenceStart = new Date(`${dateIso}T${body.startsAt.toISOString().slice(11)}`);
+          const occurrenceEnd = durationMs !== null ? new Date(occurrenceStart.getTime() + durationMs) : null;
+          await client.query(
+            `insert into calendar_events (user_id, title, description, starts_at, ends_at, all_day, location, category, notes, recurrence_parent_id)
+             values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+            [req.userId, body.title, body.description ?? null, occurrenceStart, occurrenceEnd, body.allDay, body.location ?? null, body.category ?? null, body.notes ?? null, parent.id],
+          );
+        }
+      }
+      return parent;
+    });
+  });
+
+  app.get("/events", async (req) => {
     const query = req.query as { from?: string; to?: string };
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        `select * from tasks where user_id = $1
-           and ($2::timestamptz is null or due_at >= $2)
-           and ($3::timestamptz is null or due_at <= $3)
-         order by due_at`,
+        `select * from calendar_events where user_id = $1
+           and ($2::timestamptz is null or starts_at >= $2)
+           and ($3::timestamptz is null or starts_at <= $3)
+         order by starts_at`,
         [req.userId, query.from ?? null, query.to ?? null],
       );
       return rows;
     });
   });
 
-  app.post("/tasks/:taskId/complete", async (req) => {
-    const { taskId } = req.params as { taskId: string };
+  app.patch("/events/:eventId", async (req) => {
+    const { eventId } = req.params as { eventId: string };
+    const body = updateEventSchema.parse(req.body);
     return withUserTransaction(req.userId!, async (client) => {
       const { rows } = await client.query(
-        "update tasks set status = 'completed', completed_at = now() where id = $1 returning *",
-        [taskId],
+        `update calendar_events set
+           title = coalesce($1, title),
+           description = coalesce($2, description),
+           starts_at = coalesce($3, starts_at),
+           ends_at = case when $4::boolean then $5 else ends_at end,
+           all_day = coalesce($6, all_day),
+           location = coalesce($7, location),
+           category = coalesce($8, category),
+           notes = coalesce($9, notes),
+           updated_at = now()
+         where id = $10 and user_id = $11 returning *`,
+        [
+          body.title ?? null,
+          body.description ?? null,
+          body.startsAt ?? null,
+          body.endsAt !== undefined,
+          body.endsAt ?? null,
+          body.allDay ?? null,
+          body.location ?? null,
+          body.category ?? null,
+          body.notes ?? null,
+          eventId,
+          req.userId,
+        ],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/events/:eventId", async (req) => {
+    const { eventId } = req.params as { eventId: string };
+    const { scope } = req.query as { scope?: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      if (scope === "series") {
+        const { rows } = await client.query("select recurrence_parent_id from calendar_events where id = $1 and user_id = $2", [eventId, req.userId]);
+        const seriesId = rows[0]?.recurrence_parent_id ?? eventId;
+        await client.query("delete from calendar_events where (id = $1 or recurrence_parent_id = $1) and user_id = $2", [seriesId, req.userId]);
+      } else {
+        await client.query("delete from calendar_events where id = $1 and user_id = $2", [eventId, req.userId]);
+      }
+      return { deleted: true };
+    });
+  });
+
+  // --- Time blocks ---------------------------------------------------------
+
+  app.post("/time-blocks", async (req) => {
+    const body = createTimeBlockSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into time_blocks (user_id, title, date, start_time, end_time, category, notes, linked_task_id)
+         values ($1,$2,$3,$4,$5,$6,$7,$8) returning *`,
+        [req.userId, body.title, body.date, body.startTime, body.endTime, body.category ?? null, body.notes ?? null, body.linkedTaskId ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  app.get("/time-blocks", async (req) => {
+    const { date, from, to } = req.query as { date?: string; from?: string; to?: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `select * from time_blocks where user_id = $1
+           and ($2::date is null or date = $2)
+           and ($3::date is null or date >= $3)
+           and ($4::date is null or date <= $4)
+         order by date, start_time`,
+        [req.userId, date ?? null, from ?? null, to ?? null],
+      );
+      return rows;
+    });
+  });
+
+  app.patch("/time-blocks/:blockId", async (req) => {
+    const { blockId } = req.params as { blockId: string };
+    const body = updateTimeBlockSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `update time_blocks set
+           title = coalesce($1, title),
+           date = coalesce($2, date),
+           start_time = coalesce($3, start_time),
+           end_time = coalesce($4, end_time),
+           category = coalesce($5, category),
+           notes = coalesce($6, notes),
+           linked_task_id = case when $7::boolean then $8 else linked_task_id end
+         where id = $9 and user_id = $10 returning *`,
+        [
+          body.title ?? null,
+          body.date ?? null,
+          body.startTime ?? null,
+          body.endTime ?? null,
+          body.category ?? null,
+          body.notes ?? null,
+          body.linkedTaskId !== undefined,
+          body.linkedTaskId ?? null,
+          blockId,
+          req.userId,
+        ],
+      );
+      return rows[0] ?? { error: "not_found" };
+    });
+  });
+
+  app.delete("/time-blocks/:blockId", async (req) => {
+    const { blockId } = req.params as { blockId: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      await client.query("delete from time_blocks where id = $1 and user_id = $2", [blockId, req.userId]);
+      return { deleted: true };
+    });
+  });
+
+  // --- Daily planning --------------------------------------------------------
+
+  app.get("/daily-plan/:date", async (req) => {
+    const { date } = req.params as { date: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from daily_plans where user_id = $1 and date = $2", [req.userId, date]);
+      return rows[0] ?? { user_id: req.userId, date, notes: null };
+    });
+  });
+
+  app.put("/daily-plan/:date", async (req) => {
+    const { date } = req.params as { date: string };
+    const body = putDailyPlanSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into daily_plans (user_id, date, notes) values ($1,$2,$3)
+         on conflict (user_id, date) do update set notes = $3, updated_at = now()
+         returning *`,
+        [req.userId, date, body.notes ?? null],
+      );
+      return rows[0];
+    });
+  });
+
+  // --- Weekly review -----------------------------------------------------
+
+  app.get("/weekly-reviews/:weekStart", async (req) => {
+    const { weekStart } = req.params as { weekStart: string };
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query("select * from weekly_reviews where user_id = $1 and week_start = $2", [req.userId, weekStart]);
+      return rows[0] ?? { user_id: req.userId, week_start: weekStart, reflection: {} };
+    });
+  });
+
+  app.put("/weekly-reviews/:weekStart", async (req) => {
+    const { weekStart } = req.params as { weekStart: string };
+    const body = putWeeklyReviewSchema.parse(req.body);
+    return withUserTransaction(req.userId!, async (client) => {
+      const { rows } = await client.query(
+        `insert into weekly_reviews (user_id, week_start, reflection) values ($1,$2,$3)
+         on conflict (user_id, week_start) do update set reflection = $3, updated_at = now()
+         returning *`,
+        [req.userId, weekStart, JSON.stringify(body.reflection)],
       );
       return rows[0];
     });

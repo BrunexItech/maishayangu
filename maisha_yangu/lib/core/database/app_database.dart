@@ -424,6 +424,19 @@ class VisionBoardElements extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// §15 Planner reminders — one-off, tied to a specific date/time (a task's
+/// due date, an event's start, a daily-planning nudge), unlike the
+/// daily-repeat shape [HabitModuleReminders] uses for habits/goals.
+class PlannerReminders extends Table {
+  TextColumn get entityType => text()(); // task|event|time_block|daily_plan|weekly_review
+  TextColumn get entityId => text()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get remindAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {entityType, entityId};
+}
+
 @DriftDatabase(tables: [
   LocalTransactions,
   OutboxTransactions,
@@ -450,6 +463,7 @@ class VisionBoardElements extends Table {
   HabitModuleReminders,
   VisionBoards,
   VisionBoardElements,
+  PlannerReminders,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
@@ -459,7 +473,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -506,6 +520,9 @@ class AppDatabase extends _$AppDatabase {
           if (from < 7) {
             await m.createTable(visionBoards);
             await m.createTable(visionBoardElements);
+          }
+          if (from < 8) {
+            await m.createTable(plannerReminders);
           }
         },
       );

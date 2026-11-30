@@ -172,12 +172,101 @@ export const updateReflectionSchema = z.object({
   tags: z.array(z.string().max(50)).optional(),
 });
 
+const plannerRecurrenceSchema = z.discriminatedUnion("type", [
+  z.object({ type: z.literal("daily") }),
+  z.object({ type: z.literal("weekly"), days: z.array(z.number().int().min(0).max(6)) }),
+  z.object({ type: z.literal("monthly"), dayOfMonth: z.number().int().min(1).max(31) }),
+  z.object({ type: z.literal("everyNDays"), n: z.number().int().positive() }),
+]);
+
 export const createTaskSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(1000).optional(),
-  priority: z.string().max(50).default("normal"),
-  dueAt: z.coerce.date().optional(),
+  priority: z.enum(["low", "normal", "high", "urgent"]).default("normal"),
   category: z.string().max(100).optional(),
+  dueAt: z.coerce.date().optional(),
+  startAt: z.coerce.date().optional(),
+  estimatedDurationMinutes: z.number().int().positive().optional(),
+  notes: z.string().max(2000).optional(),
   habitId: z.string().uuid().optional(),
   goalId: z.string().uuid().optional(),
+  recurrence: plannerRecurrenceSchema.optional(),
+  recurrenceEndDate: z.coerce.date().optional(),
+});
+
+export const updateTaskSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).optional(),
+  priority: z.enum(["low", "normal", "high", "urgent"]).optional(),
+  category: z.string().max(100).optional(),
+  status: z.enum(["pending", "in_progress", "completed", "deferred", "cancelled"]).optional(),
+  dueAt: z.coerce.date().nullable().optional(),
+  startAt: z.coerce.date().nullable().optional(),
+  estimatedDurationMinutes: z.number().int().positive().nullable().optional(),
+  actualDurationMinutes: z.number().int().positive().nullable().optional(),
+  notes: z.string().max(2000).optional(),
+  priorityDate: z.coerce.date().nullable().optional(),
+  archived: z.boolean().optional(),
+});
+
+export const createChecklistItemSchema = z.object({
+  title: z.string().min(1).max(200),
+});
+
+export const updateChecklistItemSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  completed: z.boolean().optional(),
+  position: z.number().int().optional(),
+});
+
+export const createEventSchema = z.object({
+  title: z.string().min(1).max(200),
+  description: z.string().max(1000).optional(),
+  startsAt: z.coerce.date(),
+  endsAt: z.coerce.date().optional(),
+  allDay: z.boolean().default(false),
+  location: z.string().max(300).optional(),
+  category: z.string().max(100).optional(),
+  notes: z.string().max(2000).optional(),
+  recurrence: plannerRecurrenceSchema.optional(),
+  recurrenceEndDate: z.coerce.date().optional(),
+});
+
+export const updateEventSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  description: z.string().max(1000).optional(),
+  startsAt: z.coerce.date().optional(),
+  endsAt: z.coerce.date().nullable().optional(),
+  allDay: z.boolean().optional(),
+  location: z.string().max(300).optional(),
+  category: z.string().max(100).optional(),
+  notes: z.string().max(2000).optional(),
+});
+
+export const createTimeBlockSchema = z.object({
+  title: z.string().min(1).max(200),
+  date: z.coerce.date(),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/),
+  category: z.string().max(100).optional(),
+  notes: z.string().max(1000).optional(),
+  linkedTaskId: z.string().uuid().optional(),
+});
+
+export const updateTimeBlockSchema = z.object({
+  title: z.string().min(1).max(200).optional(),
+  date: z.coerce.date().optional(),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  category: z.string().max(100).optional(),
+  notes: z.string().max(1000).optional(),
+  linkedTaskId: z.string().uuid().nullable().optional(),
+});
+
+export const putDailyPlanSchema = z.object({
+  notes: z.string().max(2000).optional(),
+});
+
+export const putWeeklyReviewSchema = z.object({
+  reflection: z.record(z.string(), z.string().max(2000)).default({}),
 });

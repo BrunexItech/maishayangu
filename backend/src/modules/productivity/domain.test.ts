@@ -3,6 +3,7 @@ import {
   calculateGoalProgress,
   calculateStreak,
   datesToGenerate,
+  expandPlannerRecurrence,
   expandScheduledDates,
 } from "./domain.js";
 
@@ -143,5 +144,37 @@ describe("goal progress calculation (§11.2 — method MUST be shown)", () => {
   it("completion goals are strictly boolean, never a fabricated percentage", () => {
     expect(calculateGoalProgress({ method: "completion", completion: { completed: false } }).fraction).toBe(0);
     expect(calculateGoalProgress({ method: "completion", completion: { completed: true } }).fraction).toBe(1);
+  });
+});
+
+describe("Planner recurrence (§9 recurring tasks, §12 recurring events)", () => {
+  it("expands daily recurrence to every date in range", () => {
+    expect(expandPlannerRecurrence({ type: "daily" }, "2026-03-01", "2026-03-03")).toEqual([
+      "2026-03-01",
+      "2026-03-02",
+      "2026-03-03",
+    ]);
+  });
+
+  it("expands weekly recurrence to only the chosen weekdays", () => {
+    // 2026-03-02 is a Monday (dow 1); 2026-03-07 is a Saturday (dow 6).
+    const dates = expandPlannerRecurrence({ type: "weekly", days: [1, 6] }, "2026-03-01", "2026-03-08");
+    expect(dates).toEqual(["2026-03-02", "2026-03-07"]);
+  });
+
+  it("expands monthly recurrence to the chosen day of each month", () => {
+    const dates = expandPlannerRecurrence({ type: "monthly", dayOfMonth: 15 }, "2026-01-01", "2026-03-31");
+    expect(dates).toEqual(["2026-01-15", "2026-02-15", "2026-03-15"]);
+  });
+
+  it("clips a monthly day-of-month to the actual last day of a shorter month", () => {
+    // February 2026 has 28 days — day 31 should fall on the 28th instead.
+    const dates = expandPlannerRecurrence({ type: "monthly", dayOfMonth: 31 }, "2026-02-01", "2026-02-28");
+    expect(dates).toEqual(["2026-02-28"]);
+  });
+
+  it("expands every-N-days recurrence anchored to the start date", () => {
+    const dates = expandPlannerRecurrence({ type: "everyNDays", n: 3 }, "2026-03-01", "2026-03-10");
+    expect(dates).toEqual(["2026-03-01", "2026-03-04", "2026-03-07", "2026-03-10"]);
   });
 });

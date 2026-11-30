@@ -174,3 +174,54 @@ export function datesToGenerate(rule: RecurringTaskRule, uptoIso: string, alread
   const candidates = expandScheduledDates(rule.frequency, rule.fromIso, uptoIso);
   return candidates.filter((d) => !alreadyGeneratedIsoDates.has(d));
 }
+
+// --- Planner recurrence (§9 recurring tasks, §12 recurring events) ---------
+// A separate shape from HabitFrequency because the Planner spec explicitly
+// asks for monthly recurrence, which habits never needed.
+
+export type PlannerRecurrence =
+  | { type: "daily" }
+  | { type: "weekly"; days: number[] } // 0=Sunday..6=Saturday
+  | { type: "monthly"; dayOfMonth: number } // 1-31, clipped to the month's actual last day
+  | { type: "everyNDays"; n: number };
+
+/**
+ * Expands a Planner recurrence into concrete local dates in [from, to]
+ * (inclusive). Used once at creation time to materialize a bounded run of
+ * occurrences (§9: "do not create uncontrolled duplicate records" — this is
+ * a single batch, not an unbounded background job).
+ */
+export function expandPlannerRecurrence(recurrence: PlannerRecurrence, fromIso: string, toIso: string): string[] {
+  const dates: string[] = [];
+  const start = new Date(`${fromIso}T00:00:00Z`);
+  const end = new Date(`${toIso}T00:00:00Z`);
+  let cursor = new Date(start);
+  let dayCount = 0;
+
+  while (cursor <= end) {
+    const iso = cursor.toISOString().slice(0, 10);
+    const dow = cursor.getUTCDay();
+
+    switch (recurrence.type) {
+      case "daily":
+        dates.push(iso);
+        break;
+      case "weekly":
+        if (recurrence.days.includes(dow)) dates.push(iso);
+        break;
+      case "everyNDays":
+        if (dayCount % recurrence.n === 0) dates.push(iso);
+        break;
+      case "monthly": {
+        const lastDayOfMonth = new Date(Date.UTC(cursor.getUTCFullYear(), cursor.getUTCMonth() + 1, 0)).getUTCDate();
+        const target = Math.min(recurrence.dayOfMonth, lastDayOfMonth);
+        if (cursor.getUTCDate() === target) dates.push(iso);
+        break;
+      }
+    }
+
+    cursor.setUTCDate(cursor.getUTCDate() + 1);
+    dayCount += 1;
+  }
+  return dates;
+}

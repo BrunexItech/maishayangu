@@ -219,6 +219,29 @@ class NotificationScheduler {
 
   Future<void> cancelGoalDailyReminder(String id) => _plugin.cancel(id: stableNotificationId('goal_daily', id));
 
+  /// §15 Planner reminders (tasks/events/time blocks/daily planning/weekly
+  /// review) — same supportive, discreet one-shot pattern. Scheduled at a
+  /// specific moment (not a daily repeat), since a task/event reminder is
+  /// tied to one due date/time, not an everyday routine.
+  Future<void> schedulePlannerReminder({required String id, required DateTime at, String? body}) async {
+    await init();
+    final tzTime = tz.TZDateTime.from(at, tz.local);
+    if (tzTime.isBefore(tz.TZDateTime.now(tz.local))) return;
+    await _plugin.zonedSchedule(
+      id: stableNotificationId('planner', id),
+      title: _discreetTitle,
+      body: body ?? _discreetBody,
+      scheduledDate: tzTime,
+      notificationDetails: const NotificationDetails(
+        android: AndroidNotificationDetails('planner', 'Planner reminders', importance: Importance.defaultImportance),
+        iOS: DarwinNotificationDetails(),
+      ),
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+    );
+  }
+
+  Future<void> cancelPlannerReminder(String id) => _plugin.cancel(id: stableNotificationId('planner', id));
+
   Future<void> showShoppingBudgetAlert({required String id, required String title, required String body}) async {
     await init();
     await _plugin.show(

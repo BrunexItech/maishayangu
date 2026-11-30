@@ -90,7 +90,18 @@ import '../../features/mental_wellness/journal_entry_screen.dart';
 import '../../features/mental_wellness/mental_wellness_screen.dart';
 import '../../features/nutrition/add_meal_screen.dart';
 import '../../features/nutrition/nutrition_screen.dart';
+import '../../features/planner/create_edit_event_screen.dart';
+import '../../features/planner/create_edit_task_screen.dart';
+import '../../features/planner/daily_planning_screen.dart';
+import '../../features/planner/data/planner_repository.dart';
+import '../../features/planner/events_screen.dart';
+import '../../features/planner/planner_calendar_screen.dart';
+import '../../features/planner/planner_insights_screen.dart';
+import '../../features/planner/planner_reminders_screen.dart';
 import '../../features/planner/planner_screen.dart';
+import '../../features/planner/my_tasks_screen.dart';
+import '../../features/planner/schedule_time_blocks_screen.dart';
+import '../../features/planner/weekly_review_screen.dart';
 import '../../features/wellness/wellness_screen.dart';
 import '../../features/onboarding/language_screen.dart';
 import '../../features/onboarding/auth_credentials_screen.dart';
@@ -245,6 +256,26 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/life-pulse', builder: (context, state) => const LifePulseScreen()),
       GoRoute(path: '/wellness', builder: (context, state) => const WellnessScreen()),
       GoRoute(path: '/planner', builder: (context, state) => const PlannerScreen()),
+      GoRoute(path: '/planner/tasks', builder: (context, state) => const MyTasksScreen()),
+      GoRoute(path: '/planner/tasks/add', builder: (context, state) => const CreateEditTaskScreen()),
+      GoRoute(
+        path: '/planner/tasks/:id/edit',
+        builder: (context, state) => CreateEditTaskScreen(existingTask: state.extra as PlannerTask),
+      ),
+      GoRoute(
+        path: '/planner/tasks/:id/reminders',
+        builder: (context, state) {
+          final extra = state.extra as Map<String, Object?>;
+          return PlannerRemindersScreen(entityType: 'task', entityId: state.pathParameters['id']!, title: extra['title'] as String, defaultAt: extra['at'] as DateTime);
+        },
+      ),
+      GoRoute(path: '/planner/events', builder: (context, state) => const EventsScreen()),
+      GoRoute(path: '/planner/events/add', builder: (context, state) => const CreateEditEventScreen()),
+      GoRoute(path: '/planner/calendar', builder: (context, state) => const PlannerCalendarScreen()),
+      GoRoute(path: '/planner/schedule', builder: (context, state) => const ScheduleTimeBlocksScreen()),
+      GoRoute(path: '/planner/plan-day', builder: (context, state) => const DailyPlanningScreen()),
+      GoRoute(path: '/planner/weekly-review', builder: (context, state) => const WeeklyReviewScreen()),
+      GoRoute(path: '/planner/insights', builder: (context, state) => const PlannerInsightsScreen()),
       GoRoute(path: '/fitness', builder: (context, state) => const FitnessOverviewScreen()),
       GoRoute(path: '/fitness/assessment', builder: (context, state) => const FitnessAssessmentScreen()),
       GoRoute(path: '/fitness/exercises', builder: (context, state) => const ExerciseLibraryScreen()),
