@@ -51,7 +51,11 @@ class _MaishaYanguAppState extends ConsumerState<MaishaYanguApp> {
       title: 'Maisha Yangu',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
+      // Always light, regardless of the phone's system setting — simpler
+      // and more reliable than maintaining a second, fully dark-aware
+      // palette across every screen; avoids the whack-a-mole of dark-mode
+      // text/background contrast bugs that kept surfacing per-screen.
+      themeMode: ThemeMode.light,
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
