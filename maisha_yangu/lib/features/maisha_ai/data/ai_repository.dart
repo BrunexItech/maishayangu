@@ -24,10 +24,11 @@ class CrisisResource {
 class AiActionProposal {
   AiActionProposal({required this.id, required this.proposalType, required this.payload});
   final String id;
-  final String proposalType; // currently only 'create_task'
+  final String proposalType; // 'create_task' | 'create_goal'
   final Map<String, dynamic> payload;
 
   String? get taskTitle => proposalType == 'create_task' ? payload['title'] as String? : null;
+  String? get title => payload['title'] as String?;
 
   factory AiActionProposal.fromJson(Map<String, dynamic> json) => AiActionProposal(
         id: json['id'] as String,

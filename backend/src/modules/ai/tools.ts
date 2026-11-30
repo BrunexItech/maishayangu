@@ -100,6 +100,80 @@ export async function getHabitStreakSummary(client: PoolClient, userId: string):
   return { habits, dataCategoriesAccessed: ["habits", "habit_logs"] };
 }
 
+export interface GoalsSummaryResult {
+  goals: { title: string; status: string; progressPercent: number | null; progressMethod: string }[];
+  dataCategoriesAccessed: string[];
+}
+
+/** §6 (Maisha AI) "Review my habits" / goal-progress style questions. */
+export async function getGoalsSummary(client: PoolClient, userId: string): Promise<GoalsSummaryResult> {
+  const { rows } = await client.query<{
+    title: string;
+    status: string;
+    progress_method: string;
+    starting_value: string | null;
+    current_value: string | null;
+    target_value: string | null;
+    direction: string;
+    user_reported_fraction: string | null;
+  }>(
+    `select title, status, progress_method, starting_value, current_value, target_value, direction, user_reported_fraction
+     from goals where user_id = $1 and status = 'active' order by created_at desc limit 10`,
+    [userId],
+  );
+
+  const goals = rows.map((g) => {
+    let progressPercent: number | null = null;
+    if (g.progress_method === "numeric" && g.starting_value != null && g.current_value != null && g.target_value != null) {
+      const start = Number(g.starting_value);
+      const current = Number(g.current_value);
+      const target = Number(g.target_value);
+      const span = g.direction === "decrease" ? start - target : target - start;
+      if (span > 0) {
+        const raw = g.direction === "decrease" ? (start - current) / span : (current - start) / span;
+        progressPercent = Math.round(Math.max(0, Math.min(1, raw)) * 100);
+      }
+    } else if (g.progress_method === "userReported" && g.user_reported_fraction != null) {
+      progressPercent = Math.round(Number(g.user_reported_fraction) * 100);
+    }
+    return { title: g.title, status: g.status, progressPercent, progressMethod: g.progress_method };
+  });
+
+  return { goals, dataCategoriesAccessed: ["goals"] };
+}
+
+export interface PlannerSummaryResult {
+  todayCount: number;
+  overdueCount: number;
+  upcomingTitles: string[];
+  dataCategoriesAccessed: string[];
+}
+
+/** §9 (Maisha AI) "Plan my day" / "what's on my schedule" style questions. */
+export async function getPlannerSummary(client: PoolClient, userId: string): Promise<PlannerSummaryResult> {
+  const now = new Date();
+  const startOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const endOfDay = new Date(startOfDay.getTime() + 24 * 60 * 60 * 1000);
+
+  const { rows: todayRows } = await client.query<{ title: string }>(
+    `select title from tasks where user_id = $1 and due_at >= $2 and due_at < $3
+       and status not in ('completed', 'cancelled') and archived = false order by due_at`,
+    [userId, startOfDay, endOfDay],
+  );
+  const { rows: overdueRows } = await client.query<{ count: string }>(
+    `select count(*)::text as count from tasks where user_id = $1 and due_at < now()
+       and status not in ('completed', 'cancelled') and archived = false`,
+    [userId],
+  );
+
+  return {
+    todayCount: todayRows.length,
+    overdueCount: Number(overdueRows[0]?.count ?? 0),
+    upcomingTitles: todayRows.slice(0, 5).map((r) => r.title),
+    dataCategoriesAccessed: ["tasks"],
+  };
+}
+
 export interface LifePulseSummaryResult {
   financeTrackingPercent: number;
   healthLoggingPercent: number;

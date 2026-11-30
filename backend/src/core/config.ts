@@ -28,5 +28,13 @@ export const config = {
     accessTtlMinutes: Number(process.env.ACCESS_TOKEN_TTL_MINUTES ?? 15),
     refreshTtlDays: Number(process.env.REFRESH_TOKEN_TTL_DAYS ?? 30),
   },
-  aiProvider: process.env.AI_PROVIDER ?? "none",
+  ai: {
+    // "none" (default) keeps Maisha AI on its rule-based, no-external-call
+    // fallback (router.ts) — never claims to be a real LLM until both of
+    // these are actually set. Set AI_PROVIDER=anthropic and fill in
+    // ANTHROPIC_API_KEY (console.anthropic.com) to turn on real tool-calling.
+    provider: process.env.AI_PROVIDER ?? "none",
+    anthropicApiKey: process.env.ANTHROPIC_API_KEY ?? "",
+    anthropicModel: process.env.ANTHROPIC_MODEL ?? "claude-sonnet-5-5",
+  },
 };

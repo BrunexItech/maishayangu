@@ -4,19 +4,21 @@ import { z } from "zod";
 import { requireAuth } from "../auth/middleware.js";
 import { withUserTransaction } from "../../core/db.js";
 import { NotFoundError } from "../../core/errors.js";
-import { hasAiAccessConsent } from "./permission_broker.js";
+import { getGrantedAiCategories, hasAiAccessConsent } from "./permission_broker.js";
 import { extractDraftTaskTitle, getHabitStreakSummary, getLifePulseSummary, getSpendingSummary } from "./tools.js";
 import { CRISIS_RESOURCES, CRISIS_RESPONSE_MESSAGE, detectCrisisLanguage } from "./safety.js";
+import { isAnthropicConfigured, runAnthropicChat } from "./anthropic_client.js";
 
 const askSchema = z.object({ question: z.string().min(1).max(1000) });
 
 /**
- * §12.1 Maisha AI. No LLM provider is configured yet
- * (docs/product/open_decisions.md #6 — needs a zero-retention contract
- * before any real user data goes to one). This endpoint answers a small,
- * honest set of known intents by calling the same typed tools a real LLM
- * would call (tools.ts), grounded in the user's own data, rather than
- * fabricating general chat capability the app doesn't have (§16.1 rule 3).
+ * §12.1/§21 Maisha AI. When AI_PROVIDER=anthropic and ANTHROPIC_API_KEY are
+ * configured, real tool-calling (anthropic_client.ts) answers genuinely —
+ * grounded only in the typed tools (tools.ts) the permission broker allows.
+ * Otherwise (the honest default, docs/product/open_decisions.md #6) this
+ * answers a small, known set of intents by calling the same tools directly,
+ * rather than fabricating general chat capability the app doesn't have
+ * (§16.1 rule 3) — the fallback below.
  */
 export async function aiRoutes(app: FastifyInstance): Promise<void> {
   app.addHook("preHandler", requireAuth);
@@ -45,6 +47,33 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
         type: "consent_required",
         message: "Maisha AI can only read your data once you turn this on in your privacy settings.",
       };
+    }
+
+    if (isAnthropicConfigured()) {
+      const grantedCategories = await withUserTransaction(req.userId!, (client) => getGrantedAiCategories(client, req.userId!));
+      const result = await withUserTransaction(req.userId!, (client) => runAnthropicChat(question, client, req.userId!, grantedCategories));
+      for (const category of result.dataCategoriesAccessed) {
+        await logToolCall(req.userId!, "anthropic_tool_call", [category]);
+      }
+      if (result.proposal) {
+        const proposedAction = result.proposal;
+        const proposalRecord = await withUserTransaction(req.userId!, async (client) => {
+          const conversationId = await findOrCreateConversation(client, req.userId!);
+          const { rows } = await client.query<{ id: string; proposal_type: string; payload_json: { title: string; category?: string } }>(
+            `insert into ai_action_proposals (conversation_id, proposal_type, payload_json)
+             values ($1, $2, $3) returning id, proposal_type, payload_json`,
+            [conversationId, proposedAction.actionType, JSON.stringify({ title: proposedAction.title, category: proposedAction.category })],
+          );
+          return rows[0]!;
+        });
+        return {
+          type: "action_proposal",
+          message: result.message,
+          dataUsed: result.dataCategoriesAccessed,
+          proposal: { id: proposalRecord.id, proposalType: proposalRecord.proposal_type, payload: proposalRecord.payload_json },
+        };
+      }
+      return { type: "grounded_answer", message: result.message, dataUsed: result.dataCategoriesAccessed, source: "anthropic" };
     }
 
     // §12.1: "create draft tasks, reminders or goals with confirmation...
@@ -141,7 +170,7 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
   app.post("/ai/proposals/:id/confirm", async (req) => {
     const { id } = req.params as { id: string };
     return withUserTransaction(req.userId!, async (client) => {
-      const { rows } = await client.query<{ id: string; proposal_type: string; payload_json: { title: string } }>(
+      const { rows } = await client.query<{ id: string; proposal_type: string; payload_json: { title: string; category?: string } }>(
         `select p.id, p.proposal_type, p.payload_json from ai_action_proposals p
          join ai_conversations c on c.id = p.conversation_id
          where p.id = $1 and c.user_id = $2 and p.status = 'pending'`,
@@ -151,7 +180,12 @@ export async function aiRoutes(app: FastifyInstance): Promise<void> {
       if (!proposal) throw new NotFoundError("This proposal doesn't exist or was already resolved");
 
       if (proposal.proposal_type === "create_task") {
-        await client.query("insert into tasks (user_id, title) values ($1, $2)", [req.userId, proposal.payload_json.title]);
+        await client.query("insert into tasks (user_id, title, category) values ($1, $2, $3)", [req.userId, proposal.payload_json.title, proposal.payload_json.category ?? null]);
+      } else if (proposal.proposal_type === "create_goal") {
+        await client.query(
+          "insert into goals (user_id, title, category, goal_type, progress_method) values ($1, $2, $3, 'custom', 'userReported')",
+          [req.userId, proposal.payload_json.title, proposal.payload_json.category ?? null],
+        );
       }
       await client.query("update ai_action_proposals set status = 'confirmed' where id = $1", [id]);
       return { status: "confirmed" };

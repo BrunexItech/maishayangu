@@ -92,6 +92,7 @@ import '../../features/nutrition/add_meal_screen.dart';
 import '../../features/nutrition/nutrition_screen.dart';
 import '../../features/planner/create_edit_event_screen.dart';
 import '../../features/planner/create_edit_task_screen.dart';
+import '../../features/maisha_ai/ai_settings_screen.dart';
 import '../../features/planner/daily_planning_screen.dart';
 import '../../features/planner/data/planner_repository.dart';
 import '../../features/planner/events_screen.dart';
@@ -276,6 +277,7 @@ GoRouter buildAppRouter({required String initialLocation}) {
       GoRoute(path: '/planner/plan-day', builder: (context, state) => const DailyPlanningScreen()),
       GoRoute(path: '/planner/weekly-review', builder: (context, state) => const WeeklyReviewScreen()),
       GoRoute(path: '/planner/insights', builder: (context, state) => const PlannerInsightsScreen()),
+      GoRoute(path: '/maisha-ai/settings', builder: (context, state) => const AiSettingsScreen()),
       GoRoute(path: '/fitness', builder: (context, state) => const FitnessOverviewScreen()),
       GoRoute(path: '/fitness/assessment', builder: (context, state) => const FitnessAssessmentScreen()),
       GoRoute(path: '/fitness/exercises', builder: (context, state) => const ExerciseLibraryScreen()),
