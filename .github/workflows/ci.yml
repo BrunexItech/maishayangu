@@ -24,6 +24,29 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # rls.integration.test.ts (§13.2, threat model T2) needs a real Postgres —
+    # without this service CI has no database at all and every test that
+    # touches `pool` fails outright, not just that one file.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: maisha
+          POSTGRES_PASSWORD: ci_password
+          POSTGRES_DB: maisha_yangu
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U maisha -d maisha_yangu"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      POSTGRES_PASSWORD: ci_password
+      MIGRATION_DATABASE_URL: postgres://maisha:ci_password@localhost:5432/maisha_yangu
+      APP_DB_PASSWORD: ci_password
+      DATABASE_URL: postgres://maisha_app:ci_password@localhost:5432/maisha_yangu
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -34,7 +57,9 @@ jobs:
       - run: npm ci
       - name: Type check (strict)
         run: npx tsc -p tsconfig.json --noEmit
-      - name: Unit tests (domain calculations — §5.10, §15.3)
+      - name: Apply migrations
+        run: npm run migrate
+      - name: Unit + integration tests (domain calculations — §5.10, §15.3; RLS — §13.2)
         run: npx vitest run
       - name: Dependency vulnerability scan (§13.5)
         run: npm audit --audit-level=high
@@ -51,6 +76,11 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
+      # app_database.g.dart and friends are gitignored (generated, not
+      # committed — see .gitignore) — without this, analyze/test fail on
+      # every file that touches the Drift database, not just new ones.
+      - name: Generate Drift code
+        run: flutter pub run build_runner build --delete-conflicting-outputs
       - name: Static analysis — strict mode, build fails on high-severity findings (§13.5)
         run: flutter analyze
       - name: Unit + widget tests (90%+ domain-logic coverage target — §16.1 rule 5)
@@ -58,11 +88,12 @@ jobs:
 
   osv-scan:
     name: OSV dependency scan (§13.5)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: google/osv-scanner-action@v1
-        with:
-          scan-args: |-
-            --recursive
-            ./
+    permissions:
+      actions: read
+      security-events: write
+      contents: read
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
+    with:
+      scan-args: |-
+        --recursive
+        ./
