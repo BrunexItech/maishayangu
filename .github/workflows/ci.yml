@@ -87,8 +87,13 @@ jobs:
       # every file that touches the Drift database, not just new ones.
       - name: Generate Drift code
         run: flutter pub run build_runner build --delete-conflicting-outputs
+      # This SDK defaults `flutter analyze` to --fatal-infos, which would fail
+      # the build on every info-level notice — including a codebase-wide
+      # "material.dart is deprecated, use material_ui" notice that isn't yet
+      # actionable (material_ui has no stable replacement API surface yet).
+      # Errors and warnings still fail the build; only info-level is relaxed.
       - name: Static analysis — strict mode, build fails on high-severity findings (§13.5)
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Unit + widget tests (90%+ domain-logic coverage target — §16.1 rule 5)
         run: flutter test --coverage
 

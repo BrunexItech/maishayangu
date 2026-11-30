@@ -298,12 +298,11 @@ class _ModuleCard extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.route,
-    this.iconColor = AppColors.deepPurple,
   });
   final String label;
   final IconData icon;
   final Color color;
-  final Color iconColor;
+  final Color iconColor = AppColors.deepPurple;
   final String route;
 
   @override

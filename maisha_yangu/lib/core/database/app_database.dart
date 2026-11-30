@@ -473,6 +473,9 @@ class AppDatabase extends _$AppDatabase {
             await m.addColumn(cycleLogs, cycleLogs.notes);
             await m.addColumn(cycleSymptoms, cycleSymptoms.date);
             await m.addColumn(cycleSymptoms, cycleSymptoms.category);
+            // This is Drift's documented way to apply a column default to existing
+            // rows after adding a non-nullable column; no stable alternative exists yet.
+            // ignore: experimental_member_use
             await m.alterTable(TableMigration(cycleSymptoms));
             await m.createTable(cycleDailyFlows);
             await m.createTable(cycleCheckIns);
