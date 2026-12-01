@@ -7,9 +7,10 @@ import '../../app/localization/app_localizations.dart';
 
 /// Product Scanner (§23, mandatory) — a real camera-based barcode scanner
 /// (EAN-13/EAN-8/UPC-A/UPC-E and others via mobile_scanner/MLKit), with a
-/// working scanning frame, flashlight toggle, manual entry fallback, and
-/// honest "product not found" handling — never a camera placeholder and
-/// never a fake/static scan result.
+/// working scanning frame, flashlight toggle, and honest "product not
+/// found" handling — never a camera placeholder and never a fake/static
+/// scan result. No manual barcode-typing fallback — camera-only, by
+/// explicit product decision.
 class ProductScannerScreen extends ConsumerStatefulWidget {
   const ProductScannerScreen({super.key});
 
@@ -36,37 +37,27 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
     if (mounted) setState(() => _handling = false);
   }
 
-  /// mobile_scanner can call MobileScannerController.start() before the
-  /// Android permission dialog has actually resolved, race it, get a
-  /// permission-denied error, and then never retry on its own — even after
-  /// the user taps "Allow" on that same dialog. errorBuilder then shows the
-  /// "camera access is needed" message forever with no way back in. Calling
-  /// start() again once the user has actually granted permission (which is
-  /// exactly when they'd tap this) succeeds normally.
+  /// Confirmed from mobile_scanner's own source
+  /// (MobileScannerController.start()): once `value.error` holds a
+  /// permissionDenied error, start() refuses to even attempt opening the
+  /// camera again — "Permission was denied, do nothing" — regardless of
+  /// whether permission has since actually been granted. stop() cannot
+  /// clear that either, since stop() itself is a no-op whenever
+  /// `!value.isRunning`, which is exactly the state a failed start()
+  /// leaves behind. The only way to actually clear the stale error is to
+  /// reset the controller's state directly — `copyWith()` drops `error`
+  /// to null whenever it isn't explicitly passed, confirmed from its
+  /// implementation — so this is a deliberate, sourced workaround for a
+  /// real bug in the plugin's own retry handling, not a guess.
   Future<void> _retryCamera() async {
+    _controller.value = _controller.value.copyWith(isRunning: false);
     try {
       await _controller.start();
-    } catch (_) {
-      // Still denied (e.g. the user tapped "Deny") — errorBuilder stays up
-      // via the controller's own error state; nothing further to do here.
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Camera error: $e')));
+      }
     }
-  }
-
-  Future<void> _manualEntry() async {
-    final l10n = AppLocalizations.of(context);
-    final controller = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.shoppingManualBarcodeEntry),
-        content: TextField(controller: controller, keyboardType: TextInputType.number, decoration: InputDecoration(labelText: l10n.shoppingBarcodeLabel)),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel)),
-          FilledButton(onPressed: () => Navigator.of(context).pop(controller.text.trim()), child: Text(l10n.commonSave)),
-        ],
-      ),
-    );
-    if (code != null && code.isNotEmpty) await _handleBarcode(code);
   }
 
   @override
@@ -110,8 +101,6 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
                       icon: const Icon(Icons.refresh),
                       label: Text(l10n.shoppingTryCameraAgain),
                     ),
-                    const SizedBox(height: AppSpacing.sm),
-                    OutlinedButton(onPressed: _manualEntry, child: Text(l10n.shoppingManualBarcodeEntry)),
                   ],
                 ),
               ),
@@ -128,20 +117,10 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
             bottom: AppSpacing.lg,
             left: AppSpacing.lg,
             right: AppSpacing.lg,
-            child: Column(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
-                  decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(AppRadius.control)),
-                  child: Text(l10n.shoppingScanInstructions, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextButton(
-                  onPressed: _manualEntry,
-                  style: TextButton.styleFrom(backgroundColor: Colors.black54, foregroundColor: Colors.white),
-                  child: Text(l10n.shoppingManualBarcodeEntry),
-                ),
-              ],
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.sm),
+              decoration: BoxDecoration(color: Colors.black54, borderRadius: BorderRadius.circular(AppRadius.control)),
+              child: Text(l10n.shoppingScanInstructions, style: const TextStyle(color: Colors.white), textAlign: TextAlign.center),
             ),
           ),
         ],
