@@ -44,7 +44,23 @@ class ApiClient {
   final Dio dio;
   final SecureTokenStore _tokenStore;
 
-  Future<bool> _refreshToken() async {
+  // The refresh token is single-use server-side (rotated/revoked the
+  // instant it's redeemed). Any screen that fires more than one request
+  // at once (nearly all of them do) means an expired access token
+  // produces several simultaneous 401s — without this lock, each would
+  // call /auth/refresh independently with the same refresh token; only
+  // the first would succeed, and every other one would hit "refresh
+  // token has been revoked or reused", fall into the catch below, and
+  // clear the token store out from under the request that just
+  // legitimately refreshed it, silently signing the user out mid-session.
+  // Sharing one in-flight refresh across all concurrent 401s is the fix.
+  Future<bool>? _refreshInFlight;
+
+  Future<bool> _refreshToken() {
+    return _refreshInFlight ??= _performRefresh().whenComplete(() => _refreshInFlight = null);
+  }
+
+  Future<bool> _performRefresh() async {
     final refreshToken = await _tokenStore.refreshToken;
     if (refreshToken == null) return false;
     try {
