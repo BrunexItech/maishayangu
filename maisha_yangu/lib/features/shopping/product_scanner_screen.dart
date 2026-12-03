@@ -86,7 +86,7 @@ class _ProductScannerScreenState extends ConsumerState<ProductScannerScreen> {
                 _handleBarcode(barcodes.first.rawValue!);
               }
             },
-            errorBuilder: (context, error, child) => Center(
+            errorBuilder: (context, error) => Center(
               child: Padding(
                 padding: const EdgeInsets.all(AppSpacing.lg),
                 child: Column(

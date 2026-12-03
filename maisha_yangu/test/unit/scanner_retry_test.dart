@@ -1,4 +1,4 @@
-import 'package:flutter/painting.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
@@ -15,10 +15,13 @@ void main() {
     const errorState = MobileScannerState(
       availableCameras: null,
       cameraDirection: CameraFacing.back,
+      cameraLensType: CameraLensType.any,
       isInitialized: true,
+      isStarting: false,
       isRunning: false,
       size: Size.zero,
       torchState: TorchState.unavailable,
+      deviceOrientation: DeviceOrientation.portraitUp,
       zoomScale: 1.0,
       error: MobileScannerException(errorCode: MobileScannerErrorCode.permissionDenied),
     );
